@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Character mockup</title>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --char-size: clamp(15px, 1.2vw, 16px);
+      --stage-size: clamp(28px, 6vw, 72px);
+      --char-line: 1.5;
+      --stage-line: 1.05;
+      --bg: #fbfbfb;
+      --text: #111;
+      --muted: #555;
+    }
+    html,body { height:100%; margin:0; font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width:900px; margin:40px auto; padding:28px; background:#fff; border-radius:10px; box-shadow:0 6px 20px rgba(10,10,20,0.06); }
+    .stage-title { font-family: "Playfair Display", Georgia, serif; font-weight:700; font-size:var(--stage-size); line-height:var(--stage-line); margin:0 0 18px 0; }
+    .scene-meta { color:var(--muted); font-size:0.95rem; margin-bottom:12px; }
+    .character { font-size:var(--char-size); line-height:var(--char-line); margin:0 0 12px 0; font-weight:400; letter-spacing:0.01em; }
+    .character--name { font-weight:600; display:block; margin-bottom:6px; }
+    .character--aside { color:var(--muted); font-size:0.95rem; margin-top:6px; }
+    @media (max-width:600px){
+      .wrap { margin:20px; padding:18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap" role="main">
+    <h1 class="stage-title">ACT I — The Arrival</h1>
+    <div class="scene-meta">Exterior. Dusk. A quiet street.</div>
+
+    <article class="character-block">
+      <div class="character">
+        <span class="character--name">JULIA</span>
+        "Do you really think they'll notice?" she whispered, barely moving her lips.
+      </div>
+
+      <div class="character">
+        <span class="character--name">MARC</span>
+        "Not if we stick to the plan," he replied, voice low and steady.
+        <div class="character--aside">(He glances at the alley before leading the way.)</div>
+      </div>
+
+      <p class="character" style="font-weight:600;">JULIA: "Then let's go."</p>
+    </article>
+  </main>
+</body>
+</html>

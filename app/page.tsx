@@ -1,65 +1,84 @@
-import Image from "next/image";
+'use client';
+
+import { useState } from 'react';
 
 export default function Home() {
+  const [projectBrief, setProjectBrief] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [responses, setResponses] = useState<any>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setResponses(null);
+
+    try {
+      const res = await fetch('/api/run-project', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectBrief }),
+      });
+
+      const data = await res.json();
+      
+      if (data.success) {
+        setResponses(data.responses);
+      } else {
+        alert('Error: ' + data.error);
+      }
+    } catch (error) {
+      alert('Error running project');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 p-4 md:p-8">
+      <div className="max-w-4xl mx-auto">
+        <h1 className="text-4xl md:text-5xl font-bold text-white mb-2 text-center">
+          AI Studio
+        </h1>
+        <p className="text-gray-300 text-center mb-8">
+          Your autonomous 3-agent team: CEO, Designer, Engineer
+        </p>
+
+        <form onSubmit={handleSubmit} className="mb-8">
+          <textarea
+            value={projectBrief}
+            onChange={(e) => setProjectBrief(e.target.value)}
+            placeholder="Describe your project... (e.g., 'Build a landing page for a meditation app')"
+            className="w-full h-32 p-4 rounded-lg bg-gray-800 text-white border border-purple-500 focus:border-purple-400 focus:outline-none resize-none"
+            disabled={loading}
+          />
+          <button
+            type="submit"
+            disabled={loading || !projectBrief.trim()}
+            className="w-full mt-4 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+            {loading ? 'Agents Working...' : 'Run Project'}
+          </button>
+        </form>
+
+        {responses && (
+          <div className="space-y-4">
+            <div className="bg-gray-800 rounded-lg p-6 border border-blue-500">
+              <h3 className="text-xl font-bold text-blue-400 mb-3">🎯 CEO</h3>
+              <p className="text-gray-300 whitespace-pre-wrap">{responses.ceo}</p>
+            </div>
+
+            <div className="bg-gray-800 rounded-lg p-6 border border-pink-500">
+              <h3 className="text-xl font-bold text-pink-400 mb-3">🎨 Lead Designer</h3>
+              <p className="text-gray-300 whitespace-pre-wrap">{responses.designer}</p>
+            </div>
+
+            <div className="bg-gray-800 rounded-lg p-6 border border-green-500">
+              <h3 className="text-xl font-bold text-green-400 mb-3">💻 Frontend Engineer</h3>
+              <p className="text-gray-300 whitespace-pre-wrap">{responses.engineer}</p>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
