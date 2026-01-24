@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { MessageContent } from '@/components/MessageContent';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface AgentResponse {
   ceo: string;
@@ -24,7 +25,7 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatMode, setChatMode] = useState<ChatMode>('team');
   const [projectId, setProjectId] = useState<number | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   // Mock agents data with status
   const agents = [
@@ -36,7 +37,7 @@ export default function Home() {
       backstory: 'Seasoned executive with 15+ years leading product companies',
       status: loading ? 'thinking' as const : 'active' as const,
       icon: '🎯',
-      color: '#00D4FF'
+      color: '#0066FF'
     },
     {
       id: 'designer' as const,
@@ -46,7 +47,7 @@ export default function Home() {
       backstory: 'Award-winning designer with agency and startup background',
       status: loading ? 'thinking' as const : 'active' as const,
       icon: '🎨',
-      color: '#FFB000'
+      color: '#FF6B00'
     },
     {
       id: 'engineer' as const,
@@ -56,7 +57,7 @@ export default function Home() {
       backstory: 'Full-stack specialist who loves the frontend',
       status: loading ? 'thinking' as const : 'active' as const,
       icon: '💻',
-      color: '#00FF41'
+      color: '#00CC66'
     }
   ];
 
@@ -146,238 +147,273 @@ export default function Home() {
     : messages.filter(m => m.sender === 'user' || m.sender === chatMode);
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] terminal-overlay flex relative">
-      {/* Mobile Overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-10 md:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Left Sidebar - Team */}
-      <div className={`fixed md:relative w-80 h-full bg-[#0F0F0F] border-r border-[#2A2A2A] flex flex-col z-20 transition-transform duration-300 ${
-        sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-      }`}>
-        {/* Header */}
-        <div className="p-6 border-b border-[#2A2A2A]">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-[#00FF41] font-mono text-sm">●</span>
-            <span className="text-[#808080] font-mono text-xs">SYSTEM ONLINE</span>
-          </div>
-          <h1 className="text-2xl font-bold text-[#E0E0E0] terminal-glow">
-            <span className="text-[#00FF41]">&gt;</span> AI STUDIO
-          </h1>
-        </div>
-
-        {/* Team Meeting Button */}
-        <div className="p-4 border-b border-[#2A2A2A]">
-          <button
-            onClick={() => setChatMode('team')}
-            className={`w-full p-4 rounded-lg border-2 transition-all font-mono text-sm ${
-              chatMode === 'team'
-                ? 'bg-[#00FF41]/10 border-[#00FF41] text-[#00FF41]'
-                : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#B0B0B0] hover:border-[#00FF41]/50'
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">👥</span>
-              <div className="text-left">
-                <div className="font-bold">TEAM MEETING</div>
-                <div className="text-xs opacity-70">All agents</div>
-              </div>
-            </div>
-          </button>
-        </div>
-
-        {/* Agents List */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2">
-          <div className="text-xs font-mono text-[#808080] mb-3 px-2">
-            [ 1:1 CONVERSATIONS ]
-          </div>
-          {agents.map((agent) => (
-            <button
-              key={agent.id}
-              onClick={() => setChatMode(agent.id)}
-              className={`w-full p-4 rounded-lg border transition-all text-left ${
-                chatMode === agent.id
-                  ? 'bg-[#1A1A1A] border-[#00FF41]'
-                  : 'bg-[#1A1A1A] border-[#2A2A2A] hover:border-[#00FF41]/50'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">{agent.icon}</span>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="text-sm font-bold text-[#E0E0E0] font-mono">
-                      {agent.name}
-                    </h3>
-                    <div className={`w-2 h-2 rounded-full ${
-                      agent.status === 'active' ? 'bg-[#00FF41] animate-pulse-soft' :
-                      agent.status === 'thinking' ? 'bg-[#FFB000] animate-blink' :
-                      'bg-gray-500'
-                    }`} />
-                  </div>
-                  <p className="text-xs text-[#808080]">{agent.role}</p>
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col w-full md:w-auto">
-        {/* Chat Header */}
-        <div className="h-16 border-b border-[#2A2A2A] px-4 md:px-6 flex items-center justify-between">
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="md:hidden p-2 text-[#00FF41] hover:bg-[#1A1A1A] rounded"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-
+    <div className="h-screen bg-gradient-to-b from-[#F8F9FA] to-[#FFFFFF] flex flex-col overflow-hidden">
+      {/* Top Header - Fixed */}
+      <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 py-3 safe-area-top">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             {chatMode === 'team' ? (
               <>
                 <span className="text-2xl">👥</span>
                 <div>
-                  <h2 className="text-lg font-bold text-[#E0E0E0] font-mono">Team Meeting</h2>
-                  <p className="text-xs text-[#808080]">CEO × Designer × Engineer</p>
+                  <h2 className="text-base font-bold text-gray-900">Team Meeting</h2>
+                  <p className="text-xs text-gray-500">CEO × Designer × Engineer</p>
                 </div>
               </>
             ) : (
               <>
                 <span className="text-2xl">{getAgentInfo(chatMode)?.icon}</span>
                 <div>
-                  <h2 className="text-lg font-bold text-[#E0E0E0] font-mono">
+                  <h2 className="text-base font-bold text-gray-900">
                     {getAgentInfo(chatMode)?.name}
                   </h2>
-                  <p className="text-xs text-[#808080]">{getAgentInfo(chatMode)?.role}</p>
+                  <p className="text-xs text-gray-500">{getAgentInfo(chatMode)?.role}</p>
                 </div>
               </>
             )}
           </div>
+
+          {/* Conversation Switcher Button */}
+          <button
+            onClick={() => setSheetOpen(true)}
+            className="p-2 rounded-full hover:bg-gray-100 transition-colors"
+          >
+            <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
         </div>
+      </div>
 
-        {/* Messages Area */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
-          {filteredMessages.length === 0 ? (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center text-[#808080] font-mono text-sm">
-                <p className="mb-2">[ NO MESSAGES ]</p>
-                <p className="text-xs">Start a conversation with your {chatMode === 'team' ? 'team' : 'agent'}</p>
-              </div>
+      {/* Messages Area - Scrollable */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+        {filteredMessages.length === 0 ? (
+          <div className="flex items-center justify-center h-full">
+            <div className="text-center text-gray-400 max-w-xs">
+              <div className="text-4xl mb-3">💬</div>
+              <p className="text-sm">Start a conversation with your {chatMode === 'team' ? 'team' : 'agent'}</p>
             </div>
-          ) : (
-            filteredMessages.map((msg) => {
-              const agent = msg.sender !== 'user' ? getAgentInfo(msg.sender) : null;
+          </div>
+        ) : (
+          filteredMessages.map((msg) => {
+            const agent = msg.sender !== 'user' ? getAgentInfo(msg.sender) : null;
 
-              return (
-                <div
-                  key={msg.id}
-                  className={`flex gap-3 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
+            return (
+              <motion.div
+                key={msg.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className={`flex gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                {msg.sender !== 'user' && (
+                  <div className="flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center text-lg shadow-sm">
+                      {agent?.icon}
+                    </div>
+                  </div>
+                )}
+
+                <div className={`max-w-[80%] ${msg.sender === 'user' ? 'text-right' : ''}`}>
                   {msg.sender !== 'user' && (
-                    <div className="flex-shrink-0">
-                      <div className="w-10 h-10 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] flex items-center justify-center text-xl">
-                        {agent?.icon}
-                      </div>
+                    <div className="flex items-center gap-2 mb-1 ml-1">
+                      <span className="text-xs font-semibold" style={{ color: agent?.color }}>
+                        {agent?.name}
+                      </span>
+                      <span className="text-xs text-gray-400">
+                        {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
                     </div>
                   )}
 
-                  <div className={`max-w-2xl ${msg.sender === 'user' ? 'text-right' : ''}`}>
-                    {msg.sender !== 'user' && (
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-mono font-bold" style={{ color: agent?.color }}>
-                          {agent?.name}
-                        </span>
-                        <span className="text-xs text-[#808080]">
-                          {msg.timestamp.toLocaleTimeString()}
-                        </span>
-                      </div>
-                    )}
-
-                    <div
-                      className={`rounded-lg p-4 ${
-                        msg.sender === 'user'
-                          ? 'bg-[#00FF41] text-[#0A0A0A]'
-                          : 'bg-[#1A1A1A] text-[#E0E0E0] border border-[#2A2A2A]'
-                      }`}
-                    >
-                      <MessageContent content={msg.content} isUser={msg.sender === 'user'} />
-                    </div>
-
-                    {msg.sender === 'user' && (
-                      <div className="text-xs text-[#808080] mt-1">
-                        {msg.timestamp.toLocaleTimeString()}
-                      </div>
-                    )}
+                  <div
+                    className={`rounded-2xl p-3 shadow-sm ${
+                      msg.sender === 'user'
+                        ? 'bg-[#0066FF] text-white'
+                        : 'bg-white text-gray-900 border border-gray-100'
+                    }`}
+                  >
+                    <MessageContent content={msg.content} isUser={msg.sender === 'user'} />
                   </div>
 
                   {msg.sender === 'user' && (
-                    <div className="flex-shrink-0">
-                      <div className="w-10 h-10 rounded-full bg-[#00FF41] flex items-center justify-center text-xl">
-                        👤
-                      </div>
+                    <div className="text-xs text-gray-400 mt-1 mr-1">
+                      {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   )}
                 </div>
-              );
-            })
-          )}
 
-          {loading && (
-            <div className="flex gap-3">
-              <div className="flex-shrink-0">
-                <div className="w-10 h-10 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] flex items-center justify-center">
-                  <span className="text-[#FFB000] animate-blink">⚡</span>
-                </div>
-              </div>
-              <div className="bg-[#1A1A1A] rounded-lg p-4 border border-[#2A2A2A]">
-                <span className="text-[#808080] font-mono text-sm">
-                  {chatMode === 'team' ? 'Team is thinking...' : `${getAgentInfo(chatMode)?.name} is thinking...`}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
+                {msg.sender === 'user' && (
+                  <div className="flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-[#0066FF] flex items-center justify-center text-lg">
+                      👤
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            );
+          })
+        )}
 
-        {/* Input Area */}
-        <div className="border-t border-[#2A2A2A] p-4 md:p-6">
-          <form onSubmit={handleSubmit}>
-            <div className="bg-[#1A1A1A] rounded-lg border border-[#2A2A2A] p-4 focus-within:border-[#00FF41] transition-colors">
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder={`Message ${chatMode === 'team' ? 'the team' : getAgentInfo(chatMode)?.name}...`}
-                className="w-full h-24 md:h-32 bg-transparent text-[#E0E0E0] border-none focus:outline-none resize-none text-sm"
-                disabled={loading}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                    handleSubmit(e);
-                  }
-                }}
-              />
-              <div className="flex items-center justify-between mt-2">
-                <span className="text-xs text-[#808080] font-mono">
-                  {chatMode === 'team' ? '[ TEAM CHAT ]' : `[ 1:1 WITH ${getAgentInfo(chatMode)?.name.toUpperCase()} ]`}
-                </span>
-                <button
-                  type="submit"
-                  disabled={loading || !message.trim()}
-                  className="bg-[#00FF41] hover:bg-[#00FF41]/80 disabled:bg-[#2A2A2A] disabled:text-[#808080] text-[#0A0A0A] font-bold py-3 px-6 md:py-4 md:px-10 rounded-lg transition-all font-mono text-xs md:text-sm uppercase tracking-wider shadow-[0_0_20px_rgba(0,255,65,0.3)] disabled:shadow-none"
-                >
-                  {loading ? 'SENDING...' : 'SEND'}
-                </button>
-              </div>
+        {loading && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex gap-2"
+          >
+            <div className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center">
+              <span className="animate-pulse">⚡</span>
             </div>
-          </form>
-        </div>
+            <div className="bg-white rounded-2xl p-3 border border-gray-100">
+              <span className="text-gray-500 text-sm">
+                {chatMode === 'team' ? 'Team is thinking...' : `${getAgentInfo(chatMode)?.name} is thinking...`}
+              </span>
+            </div>
+          </motion.div>
+        )}
       </div>
+
+      {/* Smart Input Zone - Fixed at Bottom */}
+      <div className="flex-shrink-0 bg-white border-t border-gray-200 p-4 safe-area-bottom">
+        <form onSubmit={handleSubmit} className="flex items-end gap-2">
+          {/* Input Field */}
+          <div className="flex-1 bg-gray-100 rounded-3xl px-4 py-2 min-h-[44px] flex items-center border border-gray-200 focus-within:border-[#0066FF] transition-colors">
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={`Message ${chatMode === 'team' ? 'team' : getAgentInfo(chatMode)?.name}...`}
+              className="w-full bg-transparent resize-none outline-none text-gray-900 placeholder-gray-400 max-h-[100px]"
+              rows={1}
+              disabled={loading}
+              style={{
+                height: 'auto',
+                minHeight: '28px',
+              }}
+              onInput={(e) => {
+                const target = e.target as HTMLTextAreaElement;
+                target.style.height = 'auto';
+                target.style.height = `${Math.min(target.scrollHeight, 100)}px`;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSubmit(e);
+                }
+              }}
+            />
+          </div>
+
+          {/* Send Button - Thumb-friendly */}
+          <motion.button
+            type="submit"
+            disabled={loading || !message.trim()}
+            whileTap={{ scale: 0.95 }}
+            className="flex-shrink-0 w-11 h-11 bg-[#0066FF] disabled:bg-gray-300 text-white rounded-full flex items-center justify-center shadow-lg disabled:shadow-none transition-all"
+          >
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+            </svg>
+          </motion.button>
+        </form>
+      </div>
+
+      {/* Bottom Sheet - Conversation Switcher */}
+      <AnimatePresence>
+        {sheetOpen && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSheetOpen(false)}
+              className="fixed inset-0 bg-black/20 z-40"
+            />
+
+            {/* Bottom Sheet */}
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: "spring", damping: 25, stiffness: 200 }}
+              className="fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 max-h-[70vh] flex flex-col"
+            >
+              {/* Handle */}
+              <div className="flex justify-center pt-3 pb-2">
+                <div className="w-10 h-1 bg-gray-300 rounded-full" />
+              </div>
+
+              {/* Header */}
+              <div className="px-6 pb-4 border-b border-gray-200">
+                <h2 className="text-xl font-bold text-gray-900">Conversations</h2>
+              </div>
+
+              {/* Conversation List */}
+              <div className="flex-1 overflow-y-auto">
+                {/* Team Meeting */}
+                <motion.button
+                  onClick={() => {
+                    setChatMode('team');
+                    setSheetOpen(false);
+                  }}
+                  whileTap={{ scale: 0.98 }}
+                  className={`w-full px-6 py-4 flex items-center gap-4 border-b border-gray-100 ${
+                    chatMode === 'team' ? 'bg-blue-50' : 'hover:bg-gray-50'
+                  }`}
+                >
+                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-2xl">
+                    👥
+                  </div>
+                  <div className="flex-1 text-left">
+                    <h3 className="font-semibold text-gray-900">Team Meeting</h3>
+                    <p className="text-sm text-gray-500">All agents collaborate</p>
+                  </div>
+                  {chatMode === 'team' && (
+                    <div className="w-2 h-2 bg-blue-500 rounded-full" />
+                  )}
+                </motion.button>
+
+                {/* Individual Agents */}
+                {agents.map((agent) => (
+                  <motion.button
+                    key={agent.id}
+                    onClick={() => {
+                      setChatMode(agent.id);
+                      setSheetOpen(false);
+                    }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`w-full px-6 py-4 flex items-center gap-4 border-b border-gray-100 ${
+                      chatMode === agent.id ? 'bg-blue-50' : 'hover:bg-gray-50'
+                    }`}
+                  >
+                    <div className="w-12 h-12 bg-white border-2 rounded-full flex items-center justify-center text-2xl shadow-sm"
+                         style={{ borderColor: agent.color }}>
+                      {agent.icon}
+                    </div>
+                    <div className="flex-1 text-left">
+                      <h3 className="font-semibold text-gray-900">{agent.name}</h3>
+                      <p className="text-sm text-gray-500">{agent.role}</p>
+                    </div>
+                    {chatMode === agent.id && (
+                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: agent.color }} />
+                    )}
+                  </motion.button>
+                ))}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Safe Area Styles */}
+      <style jsx global>{`
+        .safe-area-top {
+          padding-top: max(12px, env(safe-area-inset-top));
+        }
+        .safe-area-bottom {
+          padding-bottom: max(16px, env(safe-area-inset-bottom));
+        }
+      `}</style>
     </div>
   );
 }

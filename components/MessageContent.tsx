@@ -12,38 +12,38 @@ interface MessageContentProps {
 export function MessageContent({ content, isUser = false }: MessageContentProps) {
   if (isUser) {
     // User messages don't need markdown processing
-    return <div className="text-sm leading-relaxed">{content}</div>;
+    return <div className="text-sm leading-relaxed text-white">{content}</div>;
   }
 
   return (
-    <div className="prose prose-invert prose-sm max-w-none">
+    <div className="prose prose-sm max-w-none">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeHighlight]}
         components={{
           // Customize heading styles
           h1: ({ children }) => (
-            <h1 className="text-xl font-bold text-[#E0E0E0] mb-3 mt-4">{children}</h1>
+            <h1 className="text-xl font-bold text-gray-900 mb-3 mt-4">{children}</h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-lg font-bold text-[#E0E0E0] mb-2 mt-3">{children}</h2>
+            <h2 className="text-lg font-bold text-gray-900 mb-2 mt-3">{children}</h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-base font-bold text-[#E0E0E0] mb-2 mt-2">{children}</h3>
+            <h3 className="text-base font-bold text-gray-900 mb-2 mt-2">{children}</h3>
           ),
           // Customize paragraph
           p: ({ children }) => (
-            <p className="text-[#E0E0E0] mb-3 leading-relaxed">{children}</p>
+            <p className="text-gray-700 mb-3 leading-relaxed">{children}</p>
           ),
           // Customize lists
           ul: ({ children }) => (
-            <ul className="list-disc list-inside mb-3 space-y-1 text-[#E0E0E0]">{children}</ul>
+            <ul className="list-disc list-inside mb-3 space-y-1 text-gray-700">{children}</ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal list-inside mb-3 space-y-1 text-[#E0E0E0]">{children}</ol>
+            <ol className="list-decimal list-inside mb-3 space-y-1 text-gray-700">{children}</ol>
           ),
           li: ({ children }) => (
-            <li className="text-[#E0E0E0] ml-2">{children}</li>
+            <li className="text-gray-700 ml-2">{children}</li>
           ),
           // Customize code blocks
           code: ({ className, children }) => {
@@ -51,14 +51,14 @@ export function MessageContent({ content, isUser = false }: MessageContentProps)
 
             if (isInline) {
               return (
-                <code className="bg-[#0A0A0A] text-[#00FF41] px-1.5 py-0.5 rounded text-xs font-mono">
+                <code className="bg-gray-100 text-blue-600 px-1.5 py-0.5 rounded text-xs font-mono">
                   {children}
                 </code>
               );
             }
 
             return (
-              <code className={`${className} block bg-[#0A0A0A] text-[#E0E0E0] p-4 rounded-lg overflow-x-auto text-xs font-mono leading-relaxed border border-[#2A2A2A]`}>
+              <code className={`${className} block bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto text-xs font-mono leading-relaxed`}>
                 {children}
               </code>
             );
@@ -69,13 +69,13 @@ export function MessageContent({ content, isUser = false }: MessageContentProps)
           ),
           // Customize blockquotes
           blockquote: ({ children }) => (
-            <blockquote className="border-l-4 border-[#00FF41] pl-4 py-2 mb-3 italic text-[#B0B0B0]">
+            <blockquote className="border-l-4 border-blue-500 pl-4 py-2 mb-3 italic text-gray-600">
               {children}
             </blockquote>
           ),
           // Customize strong/bold
           strong: ({ children }) => (
-            <strong className="font-bold text-[#00FF41]">{children}</strong>
+            <strong className="font-bold text-blue-600">{children}</strong>
           ),
           // Customize links
           a: ({ href, children }) => (
@@ -83,7 +83,7 @@ export function MessageContent({ content, isUser = false }: MessageContentProps)
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#00D4FF] hover:text-[#00D4FF]/80 underline"
+              className="text-blue-600 hover:text-blue-700 underline"
             >
               {children}
             </a>
