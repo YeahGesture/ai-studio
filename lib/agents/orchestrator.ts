@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { sql } from '@vercel/postgres';
+import { AGENT_PROMPTS } from './prompts';
 
 const apiKey = process.env.ANTHROPIC_API_KEY;
 
@@ -29,18 +30,31 @@ export async function getAgents(): Promise<Agent[]> {
   return result.rows as Agent[];
 }
 
+function getAgentPrompt(agentName: string): string {
+  const promptMap: Record<string, string> = {
+    'CEO': AGENT_PROMPTS.ceo,
+    'Lead Designer': AGENT_PROMPTS.designer,
+    'Frontend Engineer': AGENT_PROMPTS.engineer
+  };
+  return promptMap[agentName] || '';
+}
+
 export async function callAgent(
   agent: Agent,
   prompt: string,
   conversationHistory: Message[] = []
 ): Promise<string> {
+  const agentPrompt = getAgentPrompt(agent.name);
+  
   const systemPrompt = `You are ${agent.name}, the ${agent.role}.
 
 Your expertise: ${agent.expertise}
 
 Your background: ${agent.backstory}
 
-You are part of an AI Studio team. Work collaboratively and professionally. Be concise but thorough.`;
+${agentPrompt}
+
+You are part of an AI Studio team. Work collaboratively and professionally.`;
 
   const messages: Anthropic.MessageParam[] = [
     ...conversationHistory.map(m => ({
@@ -55,7 +69,7 @@ You are part of an AI Studio team. Work collaboratively and professionally. Be c
 
   const response = await anthropic.messages.create({
     model: 'claude-sonnet-4-20250514',
-    max_tokens: 2000,
+    max_tokens: 4000,
     system: systemPrompt,
     messages: messages as Anthropic.MessageParam[],
   });

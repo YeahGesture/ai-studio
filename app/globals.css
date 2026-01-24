@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Syntax highlighting for code blocks */
+@import 'highlight.js/styles/atom-one-dark.css';
+
 @layer base {
   :root {
     --bg-primary: #0A0A0A;
@@ -126,4 +129,59 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--terminal-green);
+}
+
+/* Enhanced code block styling */
+.prose code {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+.prose pre {
+  background: var(--bg-primary);
+  border: 1px solid var(--bg-surface-variant);
+  box-shadow: 0 0 10px rgba(0, 255, 65, 0.05);
+}
+
+.prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+/* Syntax highlighting adjustments */
+.hljs {
+  background: var(--bg-primary) !important;
+  color: var(--text-primary);
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-title,
+.hljs-section,
+.hljs-doctag,
+.hljs-name,
+.hljs-strong {
+  color: var(--terminal-green);
+}
+
+.hljs-string,
+.hljs-attr,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+  color: var(--terminal-blue);
+}
+
+.hljs-comment,
+.hljs-quote,
+.hljs-deletion {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+.hljs-number,
+.hljs-regexp,
+.hljs-literal,
+.hljs-type {
+  color: var(--terminal-amber);
 }
