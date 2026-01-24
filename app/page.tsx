@@ -24,6 +24,7 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatMode, setChatMode] = useState<ChatMode>('team');
   const [projectId, setProjectId] = useState<number | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Mock agents data with status
   const agents = [
@@ -145,9 +146,19 @@ export default function Home() {
     : messages.filter(m => m.sender === 'user' || m.sender === chatMode);
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] terminal-overlay flex">
+    <div className="min-h-screen bg-[#0A0A0A] terminal-overlay flex relative">
+      {/* Mobile Overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-10 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       {/* Left Sidebar - Team */}
-      <div className="w-80 bg-[#0F0F0F] border-r border-[#2A2A2A] flex flex-col">
+      <div className={`fixed md:relative w-80 h-full bg-[#0F0F0F] border-r border-[#2A2A2A] flex flex-col z-20 transition-transform duration-300 ${
+        sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+      }`}>
         {/* Header */}
         <div className="p-6 border-b border-[#2A2A2A]">
           <div className="flex items-center gap-2 mb-2">
@@ -216,9 +227,19 @@ export default function Home() {
       </div>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col w-full md:w-auto">
         {/* Chat Header */}
-        <div className="h-16 border-b border-[#2A2A2A] px-6 flex items-center">
+        <div className="h-16 border-b border-[#2A2A2A] px-4 md:px-6 flex items-center justify-between">
+          {/* Mobile Menu Button */}
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="md:hidden p-2 text-[#00FF41] hover:bg-[#1A1A1A] rounded"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
           <div className="flex items-center gap-3">
             {chatMode === 'team' ? (
               <>
@@ -243,7 +264,7 @@ export default function Home() {
         </div>
 
         {/* Messages Area */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
           {filteredMessages.length === 0 ? (
             <div className="flex items-center justify-center h-full">
               <div className="text-center text-[#808080] font-mono text-sm">
@@ -326,14 +347,14 @@ export default function Home() {
         </div>
 
         {/* Input Area */}
-        <div className="border-t border-[#2A2A2A] p-6">
+        <div className="border-t border-[#2A2A2A] p-4 md:p-6">
           <form onSubmit={handleSubmit}>
             <div className="bg-[#1A1A1A] rounded-lg border border-[#2A2A2A] p-4 focus-within:border-[#00FF41] transition-colors">
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={`Message ${chatMode === 'team' ? 'the team' : getAgentInfo(chatMode)?.name}...`}
-                className="w-full h-32 bg-transparent text-[#E0E0E0] border-none focus:outline-none resize-none text-sm"
+                className="w-full h-24 md:h-32 bg-transparent text-[#E0E0E0] border-none focus:outline-none resize-none text-sm"
                 disabled={loading}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -348,7 +369,7 @@ export default function Home() {
                 <button
                   type="submit"
                   disabled={loading || !message.trim()}
-                  className="bg-[#00FF41] hover:bg-[#00FF41]/80 disabled:bg-[#2A2A2A] disabled:text-[#808080] text-[#0A0A0A] font-bold py-4 px-10 rounded-lg transition-all font-mono text-sm uppercase tracking-wider shadow-[0_0_20px_rgba(0,255,65,0.3)] disabled:shadow-none"
+                  className="bg-[#00FF41] hover:bg-[#00FF41]/80 disabled:bg-[#2A2A2A] disabled:text-[#808080] text-[#0A0A0A] font-bold py-3 px-6 md:py-4 md:px-10 rounded-lg transition-all font-mono text-xs md:text-sm uppercase tracking-wider shadow-[0_0_20px_rgba(0,255,65,0.3)] disabled:shadow-none"
                 >
                   {loading ? 'SENDING...' : 'SEND'}
                 </button>
