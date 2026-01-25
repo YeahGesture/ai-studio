@@ -91,30 +91,38 @@ export default function Home() {
 
         // Add agent responses based on chat mode
         if (chatMode === 'team') {
-          // In team mode, add all responses
+          // In team mode, batch all responses together
+          const newMessages: Message[] = [];
+          const baseTimestamp = Date.now();
+
           if (responses.ceo) {
-            setMessages(prev => [...prev, {
-              id: Date.now() + 1,
+            newMessages.push({
+              id: baseTimestamp + 1,
               sender: 'ceo',
               content: responses.ceo,
               timestamp: new Date()
-            }]);
+            });
           }
           if (responses.designer) {
-            setMessages(prev => [...prev, {
-              id: Date.now() + 2,
+            newMessages.push({
+              id: baseTimestamp + 2,
               sender: 'designer',
               content: responses.designer,
               timestamp: new Date()
-            }]);
+            });
           }
           if (responses.engineer) {
-            setMessages(prev => [...prev, {
-              id: Date.now() + 3,
+            newMessages.push({
+              id: baseTimestamp + 3,
               sender: 'engineer',
               content: responses.engineer,
               timestamp: new Date()
-            }]);
+            });
+          }
+
+          // Add all messages at once
+          if (newMessages.length > 0) {
+            setMessages(prev => [...prev, ...newMessages]);
           }
         } else {
           // In 1:1 mode, only add the selected agent's response
