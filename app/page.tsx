@@ -147,27 +147,27 @@ export default function Home() {
     : messages.filter(m => m.sender === 'user' || m.sender === chatMode);
 
   return (
-    <div className="h-screen bg-gradient-to-b from-[#F8F9FA] to-[#FFFFFF] flex flex-col overflow-hidden">
+    <div className="h-screen bg-[#0A0A0A] flex flex-col overflow-hidden">
       {/* Top Header - Fixed */}
-      <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 py-3 safe-area-top">
+      <div className="flex-shrink-0 bg-[#1A1A1A] border-b border-[#2A2A2A] px-4 py-3 safe-area-top">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             {chatMode === 'team' ? (
               <>
                 <span className="text-2xl">👥</span>
                 <div>
-                  <h2 className="text-base font-bold text-gray-900">Team Meeting</h2>
-                  <p className="text-xs text-gray-500">CEO × Designer × Engineer</p>
+                  <h2 className="text-base font-bold text-[#E0E0E0]">Team Meeting</h2>
+                  <p className="text-xs text-[#808080]">CEO × Designer × Engineer</p>
                 </div>
               </>
             ) : (
               <>
                 <span className="text-2xl">{getAgentInfo(chatMode)?.icon}</span>
                 <div>
-                  <h2 className="text-base font-bold text-gray-900">
+                  <h2 className="text-base font-bold text-[#E0E0E0]">
                     {getAgentInfo(chatMode)?.name}
                   </h2>
-                  <p className="text-xs text-gray-500">{getAgentInfo(chatMode)?.role}</p>
+                  <p className="text-xs text-[#808080]">{getAgentInfo(chatMode)?.role}</p>
                 </div>
               </>
             )}
@@ -176,9 +176,9 @@ export default function Home() {
           {/* Conversation Switcher Button */}
           <button
             onClick={() => setSheetOpen(true)}
-            className="p-2 rounded-full hover:bg-gray-100 transition-colors"
+            className="p-2 rounded-full hover:bg-[#2A2A2A] transition-colors"
           >
-            <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-6 h-6 text-[#00FF41]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
@@ -189,7 +189,7 @@ export default function Home() {
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
         {filteredMessages.length === 0 ? (
           <div className="flex items-center justify-center h-full">
-            <div className="text-center text-gray-400 max-w-xs">
+            <div className="text-center text-[#808080] max-w-xs">
               <div className="text-4xl mb-3">💬</div>
               <p className="text-sm">Start a conversation with your {chatMode === 'team' ? 'team' : 'agent'}</p>
             </div>
@@ -208,7 +208,7 @@ export default function Home() {
               >
                 {msg.sender !== 'user' && (
                   <div className="flex-shrink-0">
-                    <div className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center text-lg shadow-sm">
+                    <div className="w-8 h-8 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] flex items-center justify-center text-lg shadow-sm">
                       {agent?.icon}
                     </div>
                   </div>
@@ -220,7 +220,7 @@ export default function Home() {
                       <span className="text-xs font-semibold" style={{ color: agent?.color }}>
                         {agent?.name}
                       </span>
-                      <span className="text-xs text-gray-400">
+                      <span className="text-xs text-[#808080]">
                         {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -229,15 +229,15 @@ export default function Home() {
                   <div
                     className={`rounded-2xl p-3 shadow-sm ${
                       msg.sender === 'user'
-                        ? 'bg-[#0066FF] text-white'
-                        : 'bg-white text-gray-900 border border-gray-100'
+                        ? 'bg-[#00FF41] text-[#0A0A0A]'
+                        : 'bg-[#1A1A1A] text-[#E0E0E0] border border-[#2A2A2A]'
                     }`}
                   >
                     <MessageContent content={msg.content} isUser={msg.sender === 'user'} />
                   </div>
 
                   {msg.sender === 'user' && (
-                    <div className="text-xs text-gray-400 mt-1 mr-1">
+                    <div className="text-xs text-[#808080] mt-1 mr-1">
                       {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   )}
@@ -245,7 +245,7 @@ export default function Home() {
 
                 {msg.sender === 'user' && (
                   <div className="flex-shrink-0">
-                    <div className="w-8 h-8 rounded-full bg-[#0066FF] flex items-center justify-center text-lg">
+                    <div className="w-8 h-8 rounded-full bg-[#00FF41] flex items-center justify-center text-lg">
                       👤
                     </div>
                   </div>
@@ -261,11 +261,11 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             className="flex gap-2"
           >
-            <div className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-[#1A1A1A] border border-[#2A2A2A] flex items-center justify-center">
               <span className="animate-pulse">⚡</span>
             </div>
-            <div className="bg-white rounded-2xl p-3 border border-gray-100">
-              <span className="text-gray-500 text-sm">
+            <div className="bg-[#1A1A1A] rounded-2xl p-3 border border-[#2A2A2A]">
+              <span className="text-[#808080] text-sm">
                 {chatMode === 'team' ? 'Team is thinking...' : `${getAgentInfo(chatMode)?.name} is thinking...`}
               </span>
             </div>
@@ -274,15 +274,15 @@ export default function Home() {
       </div>
 
       {/* Smart Input Zone - Fixed at Bottom */}
-      <div className="flex-shrink-0 bg-white border-t border-gray-200 p-4 safe-area-bottom">
+      <div className="flex-shrink-0 bg-[#1A1A1A] border-t border-[#2A2A2A] p-4 safe-area-bottom">
         <form onSubmit={handleSubmit} className="flex items-end gap-2">
           {/* Input Field */}
-          <div className="flex-1 bg-gray-100 rounded-3xl px-4 py-2 min-h-[44px] flex items-center border border-gray-200 focus-within:border-[#0066FF] transition-colors">
+          <div className="flex-1 bg-[#0A0A0A] rounded-3xl px-4 py-2 min-h-[44px] flex items-center border border-[#2A2A2A] focus-within:border-[#00FF41] transition-colors">
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder={`Message ${chatMode === 'team' ? 'team' : getAgentInfo(chatMode)?.name}...`}
-              className="w-full bg-transparent resize-none outline-none text-gray-900 placeholder-gray-400 max-h-[100px]"
+              className="w-full bg-transparent resize-none outline-none text-[#E0E0E0] placeholder-[#808080] max-h-[100px]"
               rows={1}
               disabled={loading}
               style={{
@@ -308,7 +308,7 @@ export default function Home() {
             type="submit"
             disabled={loading || !message.trim()}
             whileTap={{ scale: 0.95 }}
-            className="flex-shrink-0 w-11 h-11 bg-[#0066FF] disabled:bg-gray-300 text-white rounded-full flex items-center justify-center shadow-lg disabled:shadow-none transition-all"
+            className="flex-shrink-0 w-11 h-11 bg-[#00FF41] disabled:bg-[#2A2A2A] text-[#0A0A0A] disabled:text-[#808080] rounded-full flex items-center justify-center shadow-lg disabled:shadow-none transition-all"
           >
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
               <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
@@ -336,16 +336,16 @@ export default function Home() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl z-50 max-h-[70vh] flex flex-col"
+              className="fixed bottom-0 left-0 right-0 bg-[#1A1A1A] rounded-t-3xl shadow-2xl z-50 max-h-[70vh] flex flex-col"
             >
               {/* Handle */}
               <div className="flex justify-center pt-3 pb-2">
-                <div className="w-10 h-1 bg-gray-300 rounded-full" />
+                <div className="w-10 h-1 bg-[#2A2A2A] rounded-full" />
               </div>
 
               {/* Header */}
-              <div className="px-6 pb-4 border-b border-gray-200">
-                <h2 className="text-xl font-bold text-gray-900">Conversations</h2>
+              <div className="px-6 pb-4 border-b border-[#2A2A2A]">
+                <h2 className="text-xl font-bold text-[#E0E0E0]">Conversations</h2>
               </div>
 
               {/* Conversation List */}
@@ -357,19 +357,19 @@ export default function Home() {
                     setSheetOpen(false);
                   }}
                   whileTap={{ scale: 0.98 }}
-                  className={`w-full px-6 py-4 flex items-center gap-4 border-b border-gray-100 ${
-                    chatMode === 'team' ? 'bg-blue-50' : 'hover:bg-gray-50'
+                  className={`w-full px-6 py-4 flex items-center gap-4 border-b border-[#2A2A2A] ${
+                    chatMode === 'team' ? 'bg-[#00FF41]/10' : 'hover:bg-[#0A0A0A]'
                   }`}
                 >
-                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-2xl">
+                  <div className="w-12 h-12 bg-gradient-to-br from-[#00FF41] to-[#00D4FF] rounded-full flex items-center justify-center text-2xl">
                     👥
                   </div>
                   <div className="flex-1 text-left">
-                    <h3 className="font-semibold text-gray-900">Team Meeting</h3>
-                    <p className="text-sm text-gray-500">All agents collaborate</p>
+                    <h3 className="font-semibold text-[#E0E0E0]">Team Meeting</h3>
+                    <p className="text-sm text-[#808080]">All agents collaborate</p>
                   </div>
                   {chatMode === 'team' && (
-                    <div className="w-2 h-2 bg-blue-500 rounded-full" />
+                    <div className="w-2 h-2 bg-[#00FF41] rounded-full" />
                   )}
                 </motion.button>
 
@@ -382,17 +382,17 @@ export default function Home() {
                       setSheetOpen(false);
                     }}
                     whileTap={{ scale: 0.98 }}
-                    className={`w-full px-6 py-4 flex items-center gap-4 border-b border-gray-100 ${
-                      chatMode === agent.id ? 'bg-blue-50' : 'hover:bg-gray-50'
+                    className={`w-full px-6 py-4 flex items-center gap-4 border-b border-[#2A2A2A] ${
+                      chatMode === agent.id ? 'bg-[#00FF41]/10' : 'hover:bg-[#0A0A0A]'
                     }`}
                   >
-                    <div className="w-12 h-12 bg-white border-2 rounded-full flex items-center justify-center text-2xl shadow-sm"
+                    <div className="w-12 h-12 bg-[#0A0A0A] border-2 rounded-full flex items-center justify-center text-2xl shadow-sm"
                          style={{ borderColor: agent.color }}>
                       {agent.icon}
                     </div>
                     <div className="flex-1 text-left">
-                      <h3 className="font-semibold text-gray-900">{agent.name}</h3>
-                      <p className="text-sm text-gray-500">{agent.role}</p>
+                      <h3 className="font-semibold text-[#E0E0E0]">{agent.name}</h3>
+                      <p className="text-sm text-[#808080]">{agent.role}</p>
                     </div>
                     {chatMode === agent.id && (
                       <div className="w-2 h-2 rounded-full" style={{ backgroundColor: agent.color }} />
