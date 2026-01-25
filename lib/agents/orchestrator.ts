@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { sql } from '@vercel/postgres';
 import { AGENT_PROMPTS } from './prompts';
+import { buildMemoryContext, extractLearningsFromConversation } from './memory';
 
 const apiKey = process.env.ANTHROPIC_API_KEY;
 
@@ -42,10 +43,17 @@ function getAgentPrompt(agentName: string): string {
 export async function callAgent(
   agent: Agent,
   prompt: string,
-  conversationHistory: Message[] = []
+  conversationHistory: Message[] = [],
+  useMemory: boolean = true
 ): Promise<string> {
   const agentPrompt = getAgentPrompt(agent.name);
-  
+
+  // Build memory context if enabled
+  let memoryContext = '';
+  if (useMemory) {
+    memoryContext = await buildMemoryContext(agent.id, agent.name);
+  }
+
   const systemPrompt = `You are ${agent.name}, the ${agent.role}.
 
 Your expertise: ${agent.expertise}
@@ -54,7 +62,7 @@ Your background: ${agent.backstory}
 
 ${agentPrompt}
 
-You are part of an AI Studio team. Work collaboratively and professionally.`;
+You are part of an AI Studio team. Work collaboratively and professionally.${memoryContext ? '\n\n' + memoryContext : ''}`;
 
   const messages: Anthropic.MessageParam[] = [
     ...conversationHistory.map(m => ({
@@ -75,7 +83,19 @@ You are part of an AI Studio team. Work collaboratively and professionally.`;
   });
 
   const content = response.content[0];
-  return content.type === 'text' ? content.text : '';
+  const agentResponse = content.type === 'text' ? content.text : '';
+
+  // Extract and save learnings if memory is enabled
+  if (useMemory) {
+    try {
+      await extractLearningsFromConversation(agent.id, agent.name, prompt, agentResponse);
+    } catch (error) {
+      console.error('Error extracting learnings:', error);
+      // Don't fail the request if learning extraction fails
+    }
+  }
+
+  return agentResponse;
 }
 
 export async function saveConversation(
