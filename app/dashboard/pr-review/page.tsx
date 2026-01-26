@@ -160,12 +160,18 @@ export default function PRReviewCenter() {
 
                   <div className="flex gap-2">
                     <a
+                      href={`/review/${pr.number}`}
+                      className="px-4 py-2 bg-[#00FF41] text-[#0A0A0A] rounded text-sm font-bold hover:bg-[#00FF41]/90"
+                    >
+                      Review in App →
+                    </a>
+                    <a
                       href={pr.html_url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="px-4 py-2 bg-[#0A0A0A] border border-[#00FF41]/30 rounded text-sm text-[#00FF41] hover:bg-[#00FF41]/10"
                     >
-                      View on GitHub →
+                      View on GitHub
                     </a>
                   </div>
                 </div>

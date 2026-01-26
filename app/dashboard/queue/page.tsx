@@ -66,8 +66,9 @@ export default function WorkQueue() {
         fetchProjects();
 
         if (newTask.autonomous && data.pr_url) {
-          alert(`Agents completed the work!\n\nPR created: ${data.pr_url}\n\nFiles modified: ${data.changes?.length || 0}`);
-          window.open(data.pr_url, '_blank');
+          if (confirm(`Agents completed the work!\n\nFiles modified: ${data.changes?.length || 0}\n\nReview the PR now?`)) {
+            window.location.href = `/review/${data.pr_number}`;
+          }
         } else {
           alert('Task submitted! Check the main chat to see your agents working.');
         }
