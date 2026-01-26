@@ -188,24 +188,27 @@ export default function WorkQueue() {
               </div>
 
               {/* Autonomous Mode Toggle */}
-              <div className="p-4 bg-[#0A0A0A] border border-[#00FF41]/20 rounded">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={newTask.autonomous}
-                    onChange={(e) =>
-                      setNewTask({ ...newTask, autonomous: e.target.checked })
-                    }
-                    className="w-5 h-5 bg-[#1A1A1A] border border-[#00FF41]/30 rounded checked:bg-[#00FF41] checked:border-[#00FF41] focus:outline-none cursor-pointer"
-                  />
+              <div className="p-4 bg-[#0A0A0A] border border-primary/30 rounded">
+                <label className="flex items-start gap-3 cursor-pointer group">
+                  <div className="pt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={newTask.autonomous}
+                      onChange={(e) =>
+                        setNewTask({ ...newTask, autonomous: e.target.checked })
+                      }
+                      className="w-5 h-5 bg-[#1A1A1A] border-2 border-primary/50 rounded checked:bg-primary checked:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer appearance-none relative
+                        checked:after:content-['✓'] checked:after:absolute checked:after:inset-0 checked:after:flex checked:after:items-center checked:after:justify-center checked:after:text-black checked:after:text-sm checked:after:font-bold"
+                    />
+                  </div>
                   <div className="flex-1">
-                    <div className="text-sm font-mono text-[#00FF41] font-bold">
+                    <div className="text-sm font-mono text-primary font-bold group-hover:text-primary/80 transition-colors">
                       🤖 Autonomous Mode
                     </div>
-                    <div className="text-xs text-[#E0E0E0]/60 mt-0.5">
+                    <div className="text-xs text-muted-foreground mt-1">
                       {newTask.autonomous ?
-                        'Agents will write code and create a PR' :
-                        'Agents will discuss in chat only'}
+                        '✓ Agents will write code and create a PR' :
+                        '○ Agents will discuss in chat only'}
                     </div>
                   </div>
                 </label>
@@ -214,11 +217,11 @@ export default function WorkQueue() {
               <button
                 onClick={submitTask}
                 disabled={submitting}
-                className="w-full py-3 bg-[#00FF41] text-[#0A0A0A] font-mono font-bold rounded hover:bg-[#00FF41]/90 transition-colors disabled:opacity-50"
+                className="w-full py-3 bg-primary text-primary-foreground font-mono font-bold rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-lg hover:shadow-primary/20"
               >
                 {submitting ?
-                  (newTask.autonomous ? 'Agents Working...' : 'Submitting...') :
-                  (newTask.autonomous ? '🚀 Start Autonomous Build' : 'Start Chat Discussion')}
+                  (newTask.autonomous ? '⚙️ Agents Working...' : 'Submitting...') :
+                  (newTask.autonomous ? '🚀 Start Autonomous Build' : '💬 Start Chat Discussion')}
               </button>
 
               {newTask.autonomous ? (
