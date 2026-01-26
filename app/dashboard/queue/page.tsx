@@ -22,6 +22,7 @@ export default function WorkQueue() {
     title: '',
     description: '',
     priority: 'medium',
+    autonomous: true, // Default to autonomous mode
   });
 
   useEffect(() => {
@@ -48,7 +49,8 @@ export default function WorkQueue() {
 
     setSubmitting(true);
     try {
-      const response = await fetch('/api/run-project', {
+      const endpoint = newTask.autonomous ? '/api/run-autonomous' : '/api/run-project';
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -57,10 +59,20 @@ export default function WorkQueue() {
         }),
       });
 
+      const data = await response.json();
+
       if (response.ok) {
-        setNewTask({ title: '', description: '', priority: 'medium' });
+        setNewTask({ title: '', description: '', priority: 'medium', autonomous: true });
         fetchProjects();
-        alert('Task submitted! Check the main chat to see your agents working.');
+
+        if (newTask.autonomous && data.pr_url) {
+          alert(`Agents completed the work!\n\nPR created: ${data.pr_url}\n\nFiles modified: ${data.changes?.length || 0}`);
+          window.open(data.pr_url, '_blank');
+        } else {
+          alert('Task submitted! Check the main chat to see your agents working.');
+        }
+      } else {
+        alert(`Error: ${data.error || 'Failed to submit task'}`);
       }
     } catch (error) {
       console.error('Error submitting task:', error);
@@ -174,17 +186,51 @@ export default function WorkQueue() {
                 </select>
               </div>
 
+              {/* Autonomous Mode Toggle */}
+              <div className="p-4 bg-[#0A0A0A] border border-[#00FF41]/20 rounded">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newTask.autonomous}
+                    onChange={(e) =>
+                      setNewTask({ ...newTask, autonomous: e.target.checked })
+                    }
+                    className="w-5 h-5 bg-[#1A1A1A] border border-[#00FF41]/30 rounded checked:bg-[#00FF41] checked:border-[#00FF41] focus:outline-none cursor-pointer"
+                  />
+                  <div className="flex-1">
+                    <div className="text-sm font-mono text-[#00FF41] font-bold">
+                      🤖 Autonomous Mode
+                    </div>
+                    <div className="text-xs text-[#E0E0E0]/60 mt-0.5">
+                      {newTask.autonomous ?
+                        'Agents will write code and create a PR' :
+                        'Agents will discuss in chat only'}
+                    </div>
+                  </div>
+                </label>
+              </div>
+
               <button
                 onClick={submitTask}
                 disabled={submitting}
                 className="w-full py-3 bg-[#00FF41] text-[#0A0A0A] font-mono font-bold rounded hover:bg-[#00FF41]/90 transition-colors disabled:opacity-50"
               >
-                {submitting ? 'Submitting...' : 'Start Project'}
+                {submitting ?
+                  (newTask.autonomous ? 'Agents Working...' : 'Submitting...') :
+                  (newTask.autonomous ? '🚀 Start Autonomous Build' : 'Start Chat Discussion')}
               </button>
 
-              <p className="text-xs text-[#E0E0E0]/40 text-center">
-                Your AI team will start working immediately
-              </p>
+              {newTask.autonomous ? (
+                <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded">
+                  <p className="text-xs text-blue-400 text-center">
+                    ⚡ Agents will read your code, write files, commit changes, and create a PR for your review
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-[#E0E0E0]/40 text-center">
+                  Agents will discuss the project in chat without modifying code
+                </p>
+              )}
             </div>
           </div>
         </div>

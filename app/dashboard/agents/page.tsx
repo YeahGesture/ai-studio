@@ -370,11 +370,11 @@ export default function AgentManagement() {
                           <div className="w-24 h-2 bg-[#1A1A1A] rounded-full overflow-hidden">
                             <div
                               className="h-full bg-[#00FF41]"
-                              style={{ width: `${(learning.confidence / 2.0) * 100}%` }}
+                              style={{ width: `${(Number(learning.confidence) / 2.0) * 100}%` }}
                             />
                           </div>
                           <span className="text-xs text-[#00FF41]">
-                            {learning.confidence.toFixed(1)}x confidence
+                            {Number(learning.confidence).toFixed(1)}x confidence
                           </span>
                         </div>
                         <span className="text-xs text-[#E0E0E0]/40">
