@@ -3,7 +3,7 @@ import { getAgents, callAgent, createProject, saveConversation } from '../../../
 
 export async function POST(request: Request) {
   try {
-    const { projectBrief } = await request.json();
+    const { projectBrief, projectId: existingProjectId } = await request.json();
 
     if (!projectBrief) {
       return NextResponse.json({ error: 'Project brief is required' }, { status: 400 });
@@ -14,24 +14,51 @@ export async function POST(request: Request) {
     const designer = agents.find(a => a.name === 'Lead Designer')!;
     const engineer = agents.find(a => a.name === 'Frontend Engineer')!;
 
-    const projectId = await createProject('New Project', projectBrief);
+    // Use existing project or create new one
+    const projectId = existingProjectId || await createProject('New Project', projectBrief);
 
-    // CEO responds to the message
+    // Save user message to conversation history
+    await saveConversation(projectId, null as any, null, projectBrief);
+
+    console.log(`\n🧠 Running agents with FULL MEMORY for project ${projectId}...`);
+
+    // CEO responds with FULL memory and conversation history
+    console.log('💭 CEO thinking with memory...');
     const ceoResponse = await callAgent(
       ceo,
-      projectBrief
+      projectBrief,
+      [], // conversation history loaded from projectId
+      true, // useMemory
+      projectId // Pass projectId to load conversation history
     );
     await saveConversation(projectId, ceo.id, null, ceoResponse);
+    console.log('✓ CEO responded with context');
 
-    // Designer responds with context from CEO
-    const designerPrompt = `The user said: "${projectBrief}"\n\nOur CEO's perspective: ${ceoResponse}\n\nShare your design thoughts and approach.`;
-    const designerResponse = await callAgent(designer, designerPrompt);
+    // Designer responds with FULL memory and conversation history
+    console.log('🎨 Designer thinking with memory...');
+    const designerPrompt = `The user just said: "${projectBrief}"\n\nShare your design thoughts and approach. Reference any relevant previous discussions naturally.`;
+    const designerResponse = await callAgent(
+      designer,
+      designerPrompt,
+      [],
+      true,
+      projectId // Designer now has full conversation context including CEO's response
+    );
     await saveConversation(projectId, designer.id, null, designerResponse);
+    console.log('✓ Designer responded with context');
 
-    // Engineer responds with context from CEO and Designer
-    const engineerPrompt = `The user said: "${projectBrief}"\n\nCEO's take: ${ceoResponse}\n\nDesigner's vision: ${designerResponse}\n\nShare how you'd approach the technical implementation.`;
-    const engineerResponse = await callAgent(engineer, engineerPrompt);
+    // Engineer responds with FULL memory and conversation history
+    console.log('💻 Engineer thinking with memory...');
+    const engineerPrompt = `The user just said: "${projectBrief}"\n\nShare how you'd approach the technical implementation. Reference any relevant previous discussions naturally.`;
+    const engineerResponse = await callAgent(
+      engineer,
+      engineerPrompt,
+      [],
+      true,
+      projectId // Engineer has full context including CEO and Designer
+    );
     await saveConversation(projectId, engineer.id, null, engineerResponse);
+    console.log('✓ Engineer responded with context\n');
 
     return NextResponse.json({
       success: true,

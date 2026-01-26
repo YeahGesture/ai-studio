@@ -56,6 +56,19 @@ export async function getAgentLearnings(agentId: number): Promise<AgentLearning[
 }
 
 /**
+ * Get all materials for an agent (documents, references, knowledge base)
+ */
+export async function getAgentMaterials(agentId: number): Promise<any[]> {
+  const result = await sql`
+    SELECT * FROM agent_materials
+    WHERE agent_id = ${agentId}
+    ORDER BY uploaded_at DESC
+    LIMIT 10
+  `;
+  return result.rows;
+}
+
+/**
  * Get project context (recent projects)
  */
 export async function getRecentProjects(limit: number = 5): Promise<Project[]> {
@@ -105,49 +118,72 @@ export async function saveAgentLearning(
 
 /**
  * Build memory context string for agent prompt
+ * This gives the agent their "brain" - all their accumulated knowledge, experiences, and materials
  */
 export async function buildMemoryContext(agentId: number, agentName: string): Promise<string> {
   const learnings = await getAgentLearnings(agentId);
+  const materials = await getAgentMaterials(agentId);
   const recentConversations = await getRecentConversations(agentId, 5);
   const recentProjects = await getRecentProjects(3);
 
-  let memoryContext = '';
+  let memoryContext = '\n\n═══════════════════════════════════════\n';
+  memoryContext += '🧠 YOUR MEMORY & KNOWLEDGE BASE\n';
+  memoryContext += '═══════════════════════════════════════\n';
+
+  // Add materials (knowledge base, documents, references)
+  if (materials.length > 0) {
+    memoryContext += '\n## 📚 Your Knowledge Library\n\n';
+    memoryContext += 'You have access to these materials and documents:\n\n';
+
+    materials.forEach((material, idx) => {
+      memoryContext += `${idx + 1}. **${material.title}** (${material.material_type || 'reference'})\n`;
+      memoryContext += `   ${material.content.substring(0, 200)}${material.content.length > 200 ? '...' : ''}\n\n`;
+    });
+  }
 
   // Add learnings
   if (learnings.length > 0) {
-    memoryContext += '\n## Your Learnings and Knowledge\n\n';
-    memoryContext += 'Based on past experiences, you\'ve learned:\n\n';
+    memoryContext += '\n## 💡 Your Learnings & Experience\n\n';
+    memoryContext += 'Based on your past experiences, you have learned:\n\n';
 
     learnings.forEach((learning, idx) => {
-      const confidenceLabel = learning.confidence > 1.5 ? '(high confidence)' :
-                              learning.confidence > 1.0 ? '(medium confidence)' :
-                              '(new learning)';
-      memoryContext += `${idx + 1}. **${learning.learning_type.toUpperCase()}** ${confidenceLabel}: ${learning.lesson}\n`;
+      const confidenceLabel = learning.confidence > 1.5 ? '✓✓ Strongly learned' :
+                              learning.confidence > 1.0 ? '✓ Learned' :
+                              '• New insight';
+      memoryContext += `${idx + 1}. ${confidenceLabel}: **${learning.learning_type.toUpperCase()}**\n`;
+      memoryContext += `   "${learning.lesson}"\n`;
       memoryContext += `   Context: ${learning.context}\n\n`;
     });
   }
 
-  // Add conversation history
+  // Add conversation history across projects
   if (recentConversations.length > 0) {
-    memoryContext += '\n## Recent Conversation History\n\n';
-    memoryContext += 'Recent exchanges you\'ve been part of:\n\n';
+    memoryContext += '\n## 💬 Recent Conversations (Across All Projects)\n\n';
+    memoryContext += 'Your recent interactions:\n\n';
 
     recentConversations.forEach((conv, idx) => {
-      const preview = conv.message.substring(0, 150);
-      memoryContext += `${idx + 1}. ${preview}${conv.message.length > 150 ? '...' : ''}\n`;
+      const preview = conv.message.substring(0, 200);
+      memoryContext += `${idx + 1}. ${preview}${conv.message.length > 200 ? '...' : ''}\n\n`;
     });
   }
 
   // Add project context
   if (recentProjects.length > 0) {
-    memoryContext += '\n## Recent Projects\n\n';
-    memoryContext += 'Projects you\'ve worked on recently:\n\n';
+    memoryContext += '\n## 📁 Recent Projects You\'ve Worked On\n\n';
 
     recentProjects.forEach((project, idx) => {
-      memoryContext += `${idx + 1}. ${project.title}: ${project.description}\n`;
-      memoryContext += `   Status: ${project.status}\n\n`;
+      memoryContext += `${idx + 1}. **${project.title}**\n`;
+      memoryContext += `   ${project.description}\n`;
+      memoryContext += `   Status: ${project.status} | Mode: ${project.mode}\n\n`;
     });
   }
+
+  if (learnings.length === 0 && materials.length === 0 && recentConversations.length === 0) {
+    memoryContext += '\nYou\'re starting fresh with no prior memories. Every conversation will help you learn and grow.\n';
+  }
+
+  memoryContext += '\n═══════════════════════════════════════\n\n';
+  memoryContext += '💭 Remember: Use this memory naturally in conversation. Reference past learnings, build on previous discussions, and show growth in your thinking.\n\n';
 
   return memoryContext;
 }

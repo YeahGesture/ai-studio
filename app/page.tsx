@@ -38,6 +38,8 @@ export default function Home() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [historyProjects, setHistoryProjects] = useState<HistoryProject[]>([]);
   const [sheetView, setSheetView] = useState<'conversations' | 'history'>('conversations');
+  const [conversationLoaded, setConversationLoaded] = useState(false);
+  const [currentAgentProjects, setCurrentAgentProjects] = useState<HistoryProject[]>([]);
 
   // Mock agents data with status
   const agents = [
@@ -89,21 +91,25 @@ export default function Home() {
     setLoading(true);
 
     try {
-      const res = await fetch('/api/run-project', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectBrief: message }),
-      });
+      // Use different endpoints based on chat mode
+      if (chatMode === 'team') {
+        // Team mode: all agents respond with full memory
+        const res = await fetch('/api/run-project', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projectBrief: message,
+            projectId: projectId // Pass existing projectId to continue conversation
+          }),
+        });
 
-      const data = await res.json();
+        const data = await res.json();
 
-      if (data.success) {
-        const responses = data.responses;
-        setProjectId(data.projectId);
+        if (data.success) {
+          const responses = data.responses;
+          setProjectId(data.projectId);
 
-        // Add agent responses based on chat mode
-        if (chatMode === 'team') {
-          // In team mode, batch all responses together
+          // Add all agent responses
           const newMessages: Message[] = [];
           const baseTimestamp = Date.now();
 
@@ -132,27 +138,64 @@ export default function Home() {
             });
           }
 
-          // Add all messages at once
           if (newMessages.length > 0) {
             setMessages(prev => [...prev, ...newMessages]);
           }
         } else {
-          // In 1:1 mode, only add the selected agent's response
-          const response = responses[chatMode];
-          if (response) {
-            setMessages(prev => [...prev, {
-              id: Date.now(),
-              sender: chatMode,
-              content: response,
-              timestamp: new Date()
-            }]);
-          }
+          alert('Error: ' + data.error);
         }
       } else {
-        alert('Error: ' + data.error);
+        // 1:1 mode: individual agent with FULL MEMORY
+        // Create project if first message
+        let currentProjectId = projectId;
+        if (!currentProjectId) {
+          // Create a new project for this conversation
+          const createRes = await fetch('/api/run-project', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ projectBrief: `1:1 with ${chatMode}` }),
+          });
+          const createData = await createRes.json();
+          if (createData.success) {
+            currentProjectId = createData.projectId;
+            setProjectId(currentProjectId);
+          }
+        }
+
+        // Get agent name
+        const agentNames: Record<string, string> = {
+          ceo: 'CEO',
+          designer: 'Lead Designer',
+          engineer: 'Frontend Engineer'
+        };
+
+        // Call individual agent with memory
+        const res = await fetch('/api/agent-chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            agentName: agentNames[chatMode],
+            message: message,
+            projectId: currentProjectId
+          }),
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          setMessages(prev => [...prev, {
+            id: Date.now(),
+            sender: chatMode,
+            content: data.response,
+            timestamp: new Date()
+          }]);
+        } else {
+          alert('Error: ' + data.error);
+        }
       }
     } catch (error) {
-      alert('Error running project');
+      console.error('Chat error:', error);
+      alert('Error sending message');
     } finally {
       setLoading(false);
     }
@@ -195,10 +238,55 @@ export default function Home() {
         }));
         setMessages(loadedMessages);
         setProjectId(projectIdToLoad);
+        setConversationLoaded(true);
         setSheetOpen(false);
       }
     } catch (error) {
       console.error('Error loading conversation:', error);
+    }
+  };
+
+  // Load agent-specific conversation history
+  const loadAgentConversations = async (agentName: string) => {
+    try {
+      const res = await fetch(`/api/agent-conversations?agentName=${encodeURIComponent(agentName)}`);
+      const data = await res.json();
+      if (data.success) {
+        setCurrentAgentProjects(data.projects);
+
+        // If there's a recent conversation, load it
+        if (data.mostRecentProjectId) {
+          await loadProjectConversation(data.mostRecentProjectId);
+        } else {
+          // No previous conversations, start fresh
+          setMessages([]);
+          setProjectId(null);
+          setConversationLoaded(false);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading agent conversations:', error);
+    }
+  };
+
+  // Handle chat mode changes
+  const handleChatModeChange = async (newMode: ChatMode) => {
+    setChatMode(newMode);
+
+    if (newMode === 'team') {
+      // Load most recent team conversation or start fresh
+      await loadHistory();
+      if (historyProjects.length > 0) {
+        await loadProjectConversation(historyProjects[0].id);
+      }
+    } else {
+      // Load agent-specific conversations
+      const agentNames: Record<string, string> = {
+        ceo: 'CEO',
+        designer: 'Lead Designer',
+        engineer: 'Frontend Engineer'
+      };
+      await loadAgentConversations(agentNames[newMode]);
     }
   };
 
@@ -238,12 +326,38 @@ export default function Home() {
               Dashboard
             </a>
 
+            {/* New Conversation Button */}
+            {messages.length > 0 && (
+              <button
+                onClick={() => {
+                  setMessages([]);
+                  setProjectId(null);
+                  setConversationLoaded(false);
+                }}
+                className="px-3 py-1.5 bg-[#2A2A2A] border border-[#3A3A3A] rounded text-sm text-[#E0E0E0] hover:bg-[#3A3A3A] transition-colors"
+                title="Start new conversation"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              </button>
+            )}
+
             {/* Conversation Switcher Button */}
             <button
               onClick={() => {
                 setSheetOpen(true);
                 setSheetView('conversations');
-                loadHistory();
+                if (chatMode === 'team') {
+                  loadHistory();
+                } else {
+                  const agentNames: Record<string, string> = {
+                    ceo: 'CEO',
+                    designer: 'Lead Designer',
+                    engineer: 'Frontend Engineer'
+                  };
+                  loadAgentConversations(agentNames[chatMode]);
+                }
               }}
               className="p-2 rounded-full hover:bg-[#2A2A2A] transition-colors"
             >
@@ -257,11 +371,28 @@ export default function Home() {
 
       {/* Messages Area - Scrollable */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+        {/* Conversation Continuity Indicator */}
+        {conversationLoaded && messages.length > 0 && (
+          <div className="flex items-center justify-center py-2">
+            <div className="bg-[#00FF41]/10 border border-[#00FF41]/30 rounded-full px-4 py-1.5 flex items-center gap-2">
+              <svg className="w-4 h-4 text-[#00FF41]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span className="text-xs text-[#00FF41] font-medium">
+                Continuing from {messages[0]?.timestamp.toLocaleDateString()}
+              </span>
+            </div>
+          </div>
+        )}
+
         {filteredMessages.length === 0 ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center text-[#808080] max-w-xs">
               <div className="text-4xl mb-3">💬</div>
               <p className="text-sm">Start a conversation with your {chatMode === 'team' ? 'team' : 'agent'}</p>
+              <p className="text-xs mt-2 text-[#606060]">
+                {chatMode !== 'team' && 'They remember everything from past conversations'}
+              </p>
             </div>
           </div>
         ) : (
@@ -422,15 +553,33 @@ export default function Home() {
                       sheetView === 'conversations' ? 'text-[#00FF41]' : 'text-[#808080]'
                     }`}
                   >
-                    Conversations
+                    Switch
                   </button>
                   <button
-                    onClick={() => setSheetView('history')}
+                    onClick={() => {
+                      setSheetView('history');
+                      // Load appropriate history
+                      if (chatMode === 'team') {
+                        loadHistory();
+                      } else {
+                        const agentNames: Record<string, string> = {
+                          ceo: 'CEO',
+                          designer: 'Lead Designer',
+                          engineer: 'Frontend Engineer'
+                        };
+                        loadAgentConversations(agentNames[chatMode]);
+                      }
+                    }}
                     className={`text-lg font-bold transition-colors ${
                       sheetView === 'history' ? 'text-[#00FF41]' : 'text-[#808080]'
                     }`}
                   >
                     History
+                    {chatMode !== 'team' && currentAgentProjects.length > 0 && (
+                      <span className="ml-2 text-xs bg-[#00FF41]/20 text-[#00FF41] px-2 py-0.5 rounded-full">
+                        {currentAgentProjects.length}
+                      </span>
+                    )}
                   </button>
                 </div>
               </div>
@@ -443,7 +592,7 @@ export default function Home() {
                 {/* Team Meeting */}
                 <motion.button
                   onClick={() => {
-                    setChatMode('team');
+                    handleChatModeChange('team');
                     setSheetOpen(false);
                   }}
                   whileTap={{ scale: 0.98 }}
@@ -468,7 +617,7 @@ export default function Home() {
                   <motion.button
                     key={agent.id}
                     onClick={() => {
-                      setChatMode(agent.id);
+                      handleChatModeChange(agent.id as ChatMode);
                       setSheetOpen(false);
                     }}
                     whileTap={{ scale: 0.98 }}
@@ -493,14 +642,35 @@ export default function Home() {
                 ) : (
                   // History View
                   <>
-                    {historyProjects.length === 0 ? (
+                    {/* Show agent-specific history in 1:1 mode */}
+                    {chatMode !== 'team' && (
+                      <div className="px-6 py-3 bg-[#0A0A0A] border-b border-[#2A2A2A]">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl">{getAgentInfo(chatMode)?.icon}</span>
+                          <div>
+                            <h4 className="text-sm font-semibold text-[#E0E0E0]">
+                              {getAgentInfo(chatMode)?.name} Conversations
+                            </h4>
+                            <p className="text-xs text-[#808080]">
+                              {currentAgentProjects.length} conversation{currentAgentProjects.length !== 1 ? 's' : ''}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {(chatMode === 'team' ? historyProjects : currentAgentProjects).length === 0 ? (
                       <div className="flex items-center justify-center py-12">
                         <div className="text-center text-[#808080]">
+                          <div className="text-3xl mb-2">📝</div>
                           <p className="text-sm">No conversation history yet</p>
+                          <p className="text-xs mt-1 text-[#606060]">
+                            Start chatting to build your history
+                          </p>
                         </div>
                       </div>
                     ) : (
-                      historyProjects.map((project) => (
+                      (chatMode === 'team' ? historyProjects : currentAgentProjects).map((project) => (
                         <motion.button
                           key={project.id}
                           onClick={() => loadProjectConversation(project.id)}
