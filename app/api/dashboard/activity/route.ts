@@ -4,7 +4,7 @@ import { sql } from '@vercel/postgres';
 export async function GET() {
   try {
     // Get recent activity from session_messages and generated_files
-    const activities = [];
+    const activities: any[] = [];
 
     // Get recent session messages
     try {

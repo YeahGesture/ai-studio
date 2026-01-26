@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  turbopack: {
-    root: '/Users/joshualong/ai-studio',
-  },
   webpack: (config) => {
     config.watchOptions = {
       ...config.watchOptions,
