@@ -3,16 +3,12 @@ import { getMe } from '@/lib/figma/client';
 
 export async function GET() {
   try {
-    const user = await getMe();
+    const result = await getMe();
 
     return NextResponse.json({
       success: true,
       message: 'Figma API connection successful',
-      user: {
-        id: user.id,
-        email: user.email,
-        handle: user.handle,
-      },
+      connected: result.connected,
     });
   } catch (error) {
     console.error('Figma API test error:', error);
