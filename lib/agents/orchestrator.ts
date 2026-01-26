@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { sql } from '@vercel/postgres';
 import { AGENT_PROMPTS } from './prompts';
 import { buildMemoryContext, extractLearningsFromConversation } from './memory';
+import { buildPRFeedbackContext } from './feedback-context';
 
 const apiKey = process.env.ANTHROPIC_API_KEY;
 
@@ -50,8 +51,10 @@ export async function callAgent(
 
   // Build memory context if enabled
   let memoryContext = '';
+  let prFeedbackContext = '';
   if (useMemory) {
     memoryContext = await buildMemoryContext(agent.id, agent.name);
+    prFeedbackContext = await buildPRFeedbackContext(agent.name);
   }
 
   const systemPrompt = `You are ${agent.name}, the ${agent.role}.
@@ -62,7 +65,7 @@ Your background: ${agent.backstory}
 
 ${agentPrompt}
 
-You are part of an AI Studio team. Work collaboratively and professionally.${memoryContext ? '\n\n' + memoryContext : ''}`;
+You are part of an AI Studio team. Work collaboratively and professionally.${memoryContext ? '\n\n' + memoryContext : ''}${prFeedbackContext ? '\n\n' + prFeedbackContext : ''}`;
 
   const messages: Anthropic.MessageParam[] = [
     ...conversationHistory.map(m => ({
