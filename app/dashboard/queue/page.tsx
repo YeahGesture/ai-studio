@@ -107,7 +107,6 @@ export default function WorkQueue() {
     fetchProjects();
     alert('Team has finished! Check the PR review page.');
   };
-  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
