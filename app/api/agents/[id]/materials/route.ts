@@ -3,10 +3,11 @@ import { sql } from '@vercel/postgres';
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const agentId = parseInt(params.id);
+    const { id } = await params;
+    const agentId = parseInt(id);
 
     const result = await sql`
       SELECT * FROM agent_materials
@@ -25,11 +26,12 @@ export async function GET(
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { title, content, material_type } = await request.json();
-    const agentId = parseInt(params.id);
+    const { id } = await params;
+    const agentId = parseInt(id);
 
     await sql`
       INSERT INTO agent_materials (agent_id, title, content, material_type)

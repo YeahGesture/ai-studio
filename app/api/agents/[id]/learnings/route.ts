@@ -3,10 +3,11 @@ import { sql } from '@vercel/postgres';
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const agentId = parseInt(params.id);
+    const { id } = await params;
+    const agentId = parseInt(id);
 
     const result = await sql`
       SELECT * FROM agent_learnings

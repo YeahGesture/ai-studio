@@ -3,10 +3,11 @@ import { sql } from '@vercel/postgres';
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string; learningId: string } }
+  { params }: { params: Promise<{ id: string; learningId: string }> }
 ) {
   try {
-    const learningId = parseInt(params.learningId);
+    const { learningId: learningIdStr } = await params;
+    const learningId = parseInt(learningIdStr);
 
     await sql`DELETE FROM agent_learnings WHERE id = ${learningId}`;
 

@@ -3,11 +3,12 @@ import { sql } from '@vercel/postgres';
 
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { expertise, backstory } = await request.json();
-    const agentId = parseInt(params.id);
+    const { id } = await params;
+    const agentId = parseInt(id);
 
     await sql`
       UPDATE agents
