@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { formatDistanceToNow } from 'date-fns';
+import TeamStatus from '@/components/TeamStatus';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface Project {
   id: number;
@@ -16,6 +18,8 @@ export default function WorkQueue() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [showTeamStatus, setShowTeamStatus] = useState(false);
+  const [activeSessionId, setActiveSessionId] = useState<number | undefined>();
 
   // New task form
   const [newTask, setNewTask] = useState({
@@ -69,25 +73,40 @@ export default function WorkQueue() {
 
       if (response.ok) {
         setNewTask({ title: '', description: '', priority: 'medium', mode: 'autonomous' });
-        fetchProjects();
 
-        if (newTask.mode === 'autonomous' && data.pr_url) {
-          if (confirm(`Agents completed the work!\n\nFiles modified: ${data.changes?.length || 0}\n\nReview the PR now?`)) {
-            window.location.href = `/review/${data.pr_number}`;
-          }
+        // Show team status dialog for autonomous mode
+        if (newTask.mode === 'autonomous') {
+          setActiveSessionId(data.projectId || data.sessionId);
+          setShowTeamStatus(true);
+          setSubmitting(false);
+
+          // Note: TeamStatus component will handle completion and redirect
         } else if (newTask.mode === 'research') {
+          setSubmitting(false);
           alert(`Research complete!\n\n${data.reports?.length || 0} reports generated`);
+          fetchProjects();
         } else {
+          setSubmitting(false);
           alert('Task submitted! Check the main chat to see your agents working.');
+          fetchProjects();
         }
       } else {
+        setSubmitting(false);
         alert(`Error: ${data.error || 'Failed to submit task'}`);
       }
     } catch (error) {
       console.error('Error submitting task:', error);
+      setSubmitting(false);
       alert('Failed to submit task');
     }
-    setSubmitting(false);
+  };
+
+  const handleTeamComplete = () => {
+    setShowTeamStatus(false);
+    setActiveSessionId(undefined);
+    fetchProjects();
+    alert('Team has finished! Check the PR review page.');
+  };
   };
 
   const getStatusColor = (status: string) => {
@@ -391,6 +410,26 @@ export default function WorkQueue() {
           </div>
         </div>
       </div>
+
+      {/* Team Status Dialog */}
+      <Dialog open={showTeamStatus} onOpenChange={setShowTeamStatus}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-mono">
+              🤖 Team is Building...
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <TeamStatus
+              sessionId={activeSessionId}
+              onComplete={handleTeamComplete}
+            />
+          </div>
+          <div className="text-xs text-muted-foreground text-center">
+            This dialog will close automatically when the team finishes
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
