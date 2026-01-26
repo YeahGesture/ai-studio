@@ -19,6 +19,16 @@ interface Message {
 
 type ChatMode = 'team' | 'ceo' | 'designer' | 'engineer';
 
+interface HistoryProject {
+  id: number;
+  title: string;
+  description: string;
+  message_count: number;
+  last_message: string;
+  last_message_at: string;
+  created_at: string;
+}
+
 export default function Home() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -26,6 +36,8 @@ export default function Home() {
   const [chatMode, setChatMode] = useState<ChatMode>('team');
   const [projectId, setProjectId] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [historyProjects, setHistoryProjects] = useState<HistoryProject[]>([]);
+  const [sheetView, setSheetView] = useState<'conversations' | 'history'>('conversations');
 
   // Mock agents data with status
   const agents = [
@@ -154,6 +166,42 @@ export default function Home() {
     ? messages
     : messages.filter(m => m.sender === 'user' || m.sender === chatMode);
 
+  // Load history when sheet opens
+  const loadHistory = async () => {
+    try {
+      const res = await fetch('/api/conversations');
+      const data = await res.json();
+      if (data.success) {
+        setHistoryProjects(data.projects);
+      }
+    } catch (error) {
+      console.error('Error loading history:', error);
+    }
+  };
+
+  const loadProjectConversation = async (projectIdToLoad: number) => {
+    try {
+      const res = await fetch(`/api/conversations?projectId=${projectIdToLoad}`);
+      const data = await res.json();
+      if (data.success) {
+        // Convert conversations to messages
+        const loadedMessages: Message[] = data.conversations.map((conv: any) => ({
+          id: conv.id,
+          sender: conv.from_agent_id === 1 ? 'ceo' :
+                 conv.from_agent_id === 2 ? 'designer' :
+                 conv.from_agent_id === 3 ? 'engineer' : 'user',
+          content: conv.message,
+          timestamp: new Date(conv.created_at)
+        }));
+        setMessages(loadedMessages);
+        setProjectId(projectIdToLoad);
+        setSheetOpen(false);
+      }
+    } catch (error) {
+      console.error('Error loading conversation:', error);
+    }
+  };
+
   return (
     <div className="h-screen bg-[#0A0A0A] flex flex-col overflow-hidden">
       {/* Top Header - Fixed */}
@@ -183,7 +231,11 @@ export default function Home() {
 
           {/* Conversation Switcher Button */}
           <button
-            onClick={() => setSheetOpen(true)}
+            onClick={() => {
+              setSheetOpen(true);
+              setSheetView('conversations');
+              loadHistory();
+            }}
             className="p-2 rounded-full hover:bg-[#2A2A2A] transition-colors"
           >
             <svg className="w-6 h-6 text-[#00FF41]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -351,13 +403,33 @@ export default function Home() {
                 <div className="w-10 h-1 bg-[#2A2A2A] rounded-full" />
               </div>
 
-              {/* Header */}
+              {/* Header with Tabs */}
               <div className="px-6 pb-4 border-b border-[#2A2A2A]">
-                <h2 className="text-xl font-bold text-[#E0E0E0]">Conversations</h2>
+                <div className="flex items-center gap-4">
+                  <button
+                    onClick={() => setSheetView('conversations')}
+                    className={`text-lg font-bold transition-colors ${
+                      sheetView === 'conversations' ? 'text-[#00FF41]' : 'text-[#808080]'
+                    }`}
+                  >
+                    Conversations
+                  </button>
+                  <button
+                    onClick={() => setSheetView('history')}
+                    className={`text-lg font-bold transition-colors ${
+                      sheetView === 'history' ? 'text-[#00FF41]' : 'text-[#808080]'
+                    }`}
+                  >
+                    History
+                  </button>
+                </div>
               </div>
 
-              {/* Conversation List */}
+              {/* Content */}
               <div className="flex-1 overflow-y-auto">
+                {sheetView === 'conversations' ? (
+                  // Conversation List
+                  <>
                 {/* Team Meeting */}
                 <motion.button
                   onClick={() => {
@@ -407,6 +479,51 @@ export default function Home() {
                     )}
                   </motion.button>
                 ))}
+                  </>
+                ) : (
+                  // History View
+                  <>
+                    {historyProjects.length === 0 ? (
+                      <div className="flex items-center justify-center py-12">
+                        <div className="text-center text-[#808080]">
+                          <p className="text-sm">No conversation history yet</p>
+                        </div>
+                      </div>
+                    ) : (
+                      historyProjects.map((project) => (
+                        <motion.button
+                          key={project.id}
+                          onClick={() => loadProjectConversation(project.id)}
+                          whileTap={{ scale: 0.98 }}
+                          className="w-full px-6 py-4 flex flex-col gap-2 border-b border-[#2A2A2A] hover:bg-[#0A0A0A] text-left"
+                        >
+                          <div className="flex items-center justify-between">
+                            <h3 className="font-semibold text-[#E0E0E0] truncate flex-1">
+                              {project.description.substring(0, 50)}
+                              {project.description.length > 50 ? '...' : ''}
+                            </h3>
+                            <span className="text-xs text-[#808080] ml-2">
+                              {project.message_count} msgs
+                            </span>
+                          </div>
+                          {project.last_message && (
+                            <p className="text-xs text-[#808080] truncate">
+                              {project.last_message.substring(0, 80)}...
+                            </p>
+                          )}
+                          <span className="text-xs text-[#808080]">
+                            {new Date(project.created_at).toLocaleDateString([], {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </span>
+                        </motion.button>
+                      ))
+                    )}
+                  </>
+                )}
               </div>
             </motion.div>
           </>
