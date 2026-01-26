@@ -57,7 +57,7 @@ export async function exportImage(
   format: 'png' | 'jpg' | 'svg' | 'pdf' = 'png'
 ): Promise<string> {
   try {
-    const result = await api.getImage(fileKey, {
+    const result = await api.getImages(fileKey, {
       ids: [nodeId],
       format,
       scale: 2,
