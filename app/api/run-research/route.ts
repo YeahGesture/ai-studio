@@ -71,7 +71,7 @@ export async function POST(request: Request) {
         .join('\n');
 
       // Extract summary (first paragraph after # heading)
-      const summaryMatch = output.match(/##?\s*Executive Summary\s*\n\n?(.+?)(?=\n##|$)/is);
+      const summaryMatch = output.match(/##?\s*Executive Summary[\s\S]*?\n\n?([\s\S]+?)(?=\n##|$)/i);
       const summary = summaryMatch ? summaryMatch[1].trim().substring(0, 200) : output.substring(0, 200);
 
       reports.push({
