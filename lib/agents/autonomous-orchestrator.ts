@@ -282,7 +282,7 @@ export async function runAutonomous(
       console.log('👔 CEO planning...');
       const ceoResult = await callAutonomousAgent(
         ceo,
-        `Plan this project: ${projectDescription}\n\nBreak it down into clear tasks for the Designer and Engineer.`
+        `Plan this project: ${projectDescription}\n\nBreak it down into clear tasks for the Designer, Frontend Engineer, and Backend Engineer.`
       );
       agentOutputs.push({ agent: 'CEO', summary: ceoResult.output });
       console.log(`✅ CEO completed with ${ceoResult.tool_uses} tool uses`);
@@ -302,17 +302,31 @@ export async function runAutonomous(
       );
     }
 
-    // Engineer implements logic
-    const engineer = agents.find((a) => a.name.includes('Engineer'));
-    if (engineer) {
-      console.log('💻 Engineer coding...');
-      const engineerResult = await callAutonomousAgent(
-        engineer,
-        `Implement the functionality for: ${projectDescription}\n\nWrite the necessary code, API routes, and logic.`
+    // Frontend Engineer implements UI logic
+    const frontendEngineer = agents.find((a) => a.name === 'Frontend Engineer');
+    if (frontendEngineer) {
+      console.log('💻 Frontend Engineer coding...');
+      const frontendResult = await callAutonomousAgent(
+        frontendEngineer,
+        `Implement the frontend for: ${projectDescription}\n\nWrite the React components, client-side logic, and interactions.`
       );
-      agentOutputs.push({ agent: 'Engineer', summary: engineerResult.output });
+      agentOutputs.push({ agent: 'Frontend Engineer', summary: frontendResult.output });
       console.log(
-        `✅ Engineer completed with ${engineerResult.tool_uses} tool uses`
+        `✅ Frontend Engineer completed with ${frontendResult.tool_uses} tool uses`
+      );
+    }
+
+    // Backend Engineer implements server logic
+    const backendEngineer = agents.find((a) => a.name === 'Backend Engineer');
+    if (backendEngineer) {
+      console.log('⚙️ Backend Engineer coding...');
+      const backendResult = await callAutonomousAgent(
+        backendEngineer,
+        `Implement the backend for: ${projectDescription}\n\nWrite the API routes, database queries, and server-side logic.`
+      );
+      agentOutputs.push({ agent: 'Backend Engineer', summary: backendResult.output });
+      console.log(
+        `✅ Backend Engineer completed with ${backendResult.tool_uses} tool uses`
       );
     }
 

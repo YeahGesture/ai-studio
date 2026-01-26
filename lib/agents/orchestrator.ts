@@ -36,7 +36,8 @@ function getAgentPrompt(agentName: string): string {
   const promptMap: Record<string, string> = {
     'CEO': AGENT_PROMPTS.ceo,
     'Lead Designer': AGENT_PROMPTS.designer,
-    'Frontend Engineer': AGENT_PROMPTS.engineer
+    'Frontend Engineer': AGENT_PROMPTS.engineer,
+    'Backend Engineer': AGENT_PROMPTS.backend
   };
   return promptMap[agentName] || '';
 }
