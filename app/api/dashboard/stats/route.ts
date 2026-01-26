@@ -4,12 +4,18 @@ import { sql } from '@vercel/postgres';
 export async function GET() {
   try {
     // Files needing approval
-    const filesResult = await sql`
-      SELECT COUNT(*) as count
-      FROM generated_files
-      WHERE status = 'pending_approval'
-    `;
-    const filesNeedingApproval = parseInt(filesResult.rows[0]?.count || '0');
+    let filesNeedingApproval = 0;
+    try {
+      const filesResult = await sql`
+        SELECT COUNT(*) as count
+        FROM generated_files
+        WHERE status = 'pending_approval'
+      `;
+      filesNeedingApproval = parseInt(filesResult.rows[0]?.count || '0');
+    } catch (error) {
+      // Table might not exist yet
+      filesNeedingApproval = 0;
+    }
 
     // Active sessions
     const sessionsResult = await sql`

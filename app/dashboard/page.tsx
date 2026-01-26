@@ -17,6 +17,11 @@ import {
   BarChart3,
   Users,
 } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
 
 interface DashboardStats {
   filesNeedingApproval: number;
@@ -46,7 +51,6 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchData();
-    // Refresh every 30 seconds
     const interval = setInterval(fetchData, 30000);
     return () => clearInterval(interval);
   }, []);
@@ -74,248 +78,215 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="text-[#00FF41] font-mono">Loading dashboard...</div>
+        <div className="text-primary font-mono">Loading dashboard...</div>
       </div>
     );
   }
-
-  const hasActions =
-    (stats?.filesNeedingApproval || 0) > 0 ||
-    (stats?.issues || 0) > 0;
 
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#00FF41] font-mono">
+          <h1 className="text-3xl font-bold text-primary font-mono">
             Command Center
           </h1>
-          <p className="text-sm text-[#E0E0E0]/60 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Real-time overview of your AI team
           </p>
         </div>
-        <div className="text-xs text-[#E0E0E0]/40 font-mono">
+        <div className="text-xs text-muted-foreground font-mono">
           Last updated: {new Date().toLocaleTimeString()}
         </div>
       </div>
 
       {/* Action Required Section */}
       <div>
-        <h2 className="text-sm font-bold text-[#00FF41] mb-3 font-mono uppercase tracking-wider flex items-center gap-2">
-          <AlertCircle size={16} />
-          Action Required
-        </h2>
+        <div className="flex items-center gap-2 mb-4">
+          <AlertCircle className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-bold text-primary font-mono uppercase tracking-wider">
+            Action Required
+          </h2>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Files Need Approval */}
-          <Link
-            href="/dashboard/pr-review"
-            className={`
-              block p-6 rounded-lg border transition-all
-              ${
-                (stats?.filesNeedingApproval || 0) > 0
-                  ? 'bg-yellow-500/5 border-yellow-500/30 shadow-[0_0_15px_rgba(234,179,8,0.15)] hover:shadow-[0_0_20px_rgba(234,179,8,0.25)]'
-                  : 'bg-[#1A1A1A] border-[#00FF41]/20 hover:border-[#00FF41]/40'
-              }
-            `}
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div
-                className={`
-                p-3 rounded-lg
-                ${
-                  (stats?.filesNeedingApproval || 0) > 0
-                    ? 'bg-yellow-500/10'
-                    : 'bg-[#00FF41]/10'
-                }
-              `}
-              >
-                <FileCheck
-                  size={24}
-                  className={
+          <Link href="/dashboard/pr-review">
+            <Card className={`transition-all cursor-pointer hover:border-primary/50 ${
+              (stats?.filesNeedingApproval || 0) > 0
+                ? 'border-yellow-500/50 bg-yellow-500/5'
+                : ''
+            }`}>
+              <CardContent className="p-6">
+                <div className="flex items-start justify-between mb-4">
+                  <div className={`p-3 rounded-lg ${
                     (stats?.filesNeedingApproval || 0) > 0
-                      ? 'text-yellow-400'
-                      : 'text-[#00FF41]'
-                  }
-                />
-              </div>
-              <div className="text-right">
-                <div
-                  className={`
-                  text-3xl font-bold font-mono
-                  ${
-                    (stats?.filesNeedingApproval || 0) > 0
-                      ? 'text-yellow-400'
-                      : 'text-[#00FF41]'
-                  }
-                `}
-                >
-                  {stats?.filesNeedingApproval || 0}
+                      ? 'bg-yellow-500/10'
+                      : 'bg-primary/10'
+                  }`}>
+                    <FileCheck className={`h-6 w-6 ${
+                      (stats?.filesNeedingApproval || 0) > 0
+                        ? 'text-yellow-500'
+                        : 'text-primary'
+                    }`} />
+                  </div>
+                  <div className="text-right">
+                    <div className={`text-3xl font-bold font-mono ${
+                      (stats?.filesNeedingApproval || 0) > 0
+                        ? 'text-yellow-500'
+                        : 'text-primary'
+                    }`}>
+                      {stats?.filesNeedingApproval || 0}
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-1">files</div>
+                  </div>
                 </div>
-                <div className="text-xs text-[#E0E0E0]/60 mt-1">files</div>
-              </div>
-            </div>
-            <div className="font-mono text-sm text-[#E0E0E0]">
-              Files Need Approval
-            </div>
-            <div className="text-xs text-[#E0E0E0]/60 mt-1">
-              {(stats?.filesNeedingApproval || 0) > 0
-                ? 'Review code before deployment'
-                : 'All clear'}
-            </div>
+                <div className="font-mono text-sm font-semibold">
+                  Files Need Approval
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {(stats?.filesNeedingApproval || 0) > 0
+                    ? 'Review code before deployment'
+                    : 'All clear'}
+                </p>
+              </CardContent>
+            </Card>
           </Link>
 
           {/* Active Sessions */}
-          <div
-            className={`
-              p-6 rounded-lg border transition-all
-              ${
-                (stats?.activeSessions || 0) > 0
-                  ? 'bg-[#00FF41]/5 border-[#00FF41]/30'
-                  : 'bg-[#1A1A1A] border-[#00FF41]/20'
-              }
-            `}
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className="p-3 rounded-lg bg-[#00FF41]/10">
-                <Activity size={24} className="text-[#00FF41]" />
-              </div>
-              <div className="text-right">
-                <div className="text-3xl font-bold font-mono text-[#00FF41]">
-                  {stats?.activeSessions || 0}
+          <Card className={`transition-all ${
+            (stats?.activeSessions || 0) > 0 ? 'border-primary/50' : ''
+          }`}>
+            <CardContent className="p-6">
+              <div className="flex items-start justify-between mb-4">
+                <div className="p-3 rounded-lg bg-primary/10">
+                  <Activity className="h-6 w-6 text-primary" />
                 </div>
-                <div className="text-xs text-[#E0E0E0]/60 mt-1">sessions</div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold font-mono text-primary">
+                    {stats?.activeSessions || 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-1">sessions</div>
+                </div>
               </div>
-            </div>
-            <div className="font-mono text-sm text-[#E0E0E0]">
-              Active Sessions
-            </div>
-            <div className="text-xs text-[#E0E0E0]/60 mt-1">
-              Agents working now
-            </div>
-          </div>
+              <div className="font-mono text-sm font-semibold">
+                Active Sessions
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Agents working now
+              </p>
+            </CardContent>
+          </Card>
 
           {/* Issues */}
-          <div
-            className={`
-              p-6 rounded-lg border transition-all
-              ${
-                (stats?.issues || 0) > 0
-                  ? 'bg-red-500/5 border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
-                  : 'bg-[#1A1A1A] border-[#00FF41]/20'
-              }
-            `}
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div
-                className={`
-                p-3 rounded-lg
-                ${(stats?.issues || 0) > 0 ? 'bg-red-500/10' : 'bg-[#00FF41]/10'}
-              `}
-              >
-                <AlertCircle
-                  size={24}
-                  className={
-                    (stats?.issues || 0) > 0 ? 'text-red-400' : 'text-[#00FF41]'
-                  }
-                />
-              </div>
-              <div className="text-right">
-                <div
-                  className={`
-                  text-3xl font-bold font-mono
-                  ${(stats?.issues || 0) > 0 ? 'text-red-400' : 'text-[#00FF41]'}
-                `}
-                >
-                  {stats?.issues || 0}
+          <Card className={`transition-all ${
+            (stats?.issues || 0) > 0
+              ? 'border-red-500/50 bg-red-500/5'
+              : ''
+          }`}>
+            <CardContent className="p-6">
+              <div className="flex items-start justify-between mb-4">
+                <div className={`p-3 rounded-lg ${
+                  (stats?.issues || 0) > 0 ? 'bg-red-500/10' : 'bg-primary/10'
+                }`}>
+                  <AlertCircle className={`h-6 w-6 ${
+                    (stats?.issues || 0) > 0 ? 'text-red-500' : 'text-primary'
+                  }`} />
                 </div>
-                <div className="text-xs text-[#E0E0E0]/60 mt-1">issues</div>
+                <div className="text-right">
+                  <div className={`text-3xl font-bold font-mono ${
+                    (stats?.issues || 0) > 0 ? 'text-red-500' : 'text-primary'
+                  }`}>
+                    {stats?.issues || 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-1">issues</div>
+                </div>
               </div>
-            </div>
-            <div className="font-mono text-sm text-[#E0E0E0]">
-              Failed Builds
-            </div>
-            <div className="text-xs text-[#E0E0E0]/60 mt-1">
-              {(stats?.issues || 0) > 0
-                ? 'Needs attention'
-                : 'All systems operational'}
-            </div>
-          </div>
+              <div className="font-mono text-sm font-semibold">
+                Failed Builds
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {(stats?.issues || 0) > 0
+                  ? 'Needs attention'
+                  : 'All systems operational'}
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
       {/* Metrics Overview */}
       <div>
-        <h2 className="text-sm font-bold text-[#00FF41] mb-3 font-mono uppercase tracking-wider flex items-center gap-2">
-          <BarChart3 size={16} />
-          Metrics Overview
-        </h2>
+        <div className="flex items-center gap-2 mb-4">
+          <BarChart3 className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-bold text-primary font-mono uppercase tracking-wider">
+            Metrics Overview
+          </h2>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {/* PRs This Week */}
-          <div className="p-6 rounded-lg bg-[#1A1A1A] border border-[#00FF41]/20">
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-sm font-mono text-[#E0E0E0]/60">
-                PRs This Week
-              </div>
-              {stats?.prsTrend !== undefined && stats.prsTrend !== 0 && (
-                <div
-                  className={`
-                  flex items-center gap-1 text-xs font-mono
-                  ${stats.prsTrend > 0 ? 'text-green-400' : 'text-red-400'}
-                `}
-                >
-                  {stats.prsTrend > 0 ? (
-                    <TrendingUp size={14} />
-                  ) : (
-                    <TrendingDown size={14} />
-                  )}
-                  {Math.abs(Math.round(stats.prsTrend))}%
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-sm font-mono text-muted-foreground">
+                  PRs This Week
                 </div>
-              )}
-            </div>
-            <div className="text-3xl font-bold font-mono text-[#00FF41]">
-              {stats?.prsThisWeek || 0}
-            </div>
-          </div>
-
-          {/* Success Rate */}
-          <div className="p-6 rounded-lg bg-[#1A1A1A] border border-[#00FF41]/20">
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-sm font-mono text-[#E0E0E0]/60">
-                Success Rate
+                {stats?.prsTrend !== undefined && stats.prsTrend !== 0 && (
+                  <Badge variant={stats.prsTrend > 0 ? "default" : "destructive"} className="gap-1">
+                    {stats.prsTrend > 0 ? (
+                      <TrendingUp className="h-3 w-3" />
+                    ) : (
+                      <TrendingDown className="h-3 w-3" />
+                    )}
+                    {Math.abs(Math.round(stats.prsTrend))}%
+                  </Badge>
+                )}
               </div>
-              <CheckCircle size={16} className="text-[#00FF41]" />
-            </div>
-            <div className="text-3xl font-bold font-mono text-[#00FF41]">
-              {stats?.successRate || 0}%
-            </div>
-          </div>
-
-          {/* Active Projects */}
-          <div className="p-6 rounded-lg bg-[#1A1A1A] border border-[#00FF41]/20">
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-sm font-mono text-[#E0E0E0]/60">
-                Active Projects
+              <div className="text-3xl font-bold font-mono text-primary">
+                {stats?.prsThisWeek || 0}
               </div>
-              <FolderOpen size={16} className="text-[#00FF41]" />
-            </div>
-            <div className="text-3xl font-bold font-mono text-[#00FF41]">
-              {stats?.activeProjects || 0}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
-          {/* Estimated Cost */}
-          <div className="p-6 rounded-lg bg-[#1A1A1A] border border-[#00FF41]/20">
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-sm font-mono text-[#E0E0E0]/60">
-                Cost This Month
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-sm font-mono text-muted-foreground">
+                  Success Rate
+                </div>
+                <CheckCircle className="h-4 w-4 text-primary" />
               </div>
-              <DollarSign size={16} className="text-[#00FF41]" />
-            </div>
-            <div className="text-3xl font-bold font-mono text-[#00FF41]">
-              ${(stats?.estimatedCost || 0).toFixed(2)}
-            </div>
-          </div>
+              <div className="text-3xl font-bold font-mono text-primary">
+                {stats?.successRate || 0}%
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-sm font-mono text-muted-foreground">
+                  Active Projects
+                </div>
+                <FolderOpen className="h-4 w-4 text-primary" />
+              </div>
+              <div className="text-3xl font-bold font-mono text-primary">
+                {stats?.activeProjects || 0}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-sm font-mono text-muted-foreground">
+                  Cost This Month
+                </div>
+                <DollarSign className="h-4 w-4 text-primary" />
+              </div>
+              <div className="text-3xl font-bold font-mono text-primary">
+                ${(stats?.estimatedCost || 0).toFixed(2)}
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
@@ -323,124 +294,116 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Activity Feed */}
         <div className="lg:col-span-2">
-          <h2 className="text-sm font-bold text-[#00FF41] mb-3 font-mono uppercase tracking-wider flex items-center gap-2">
-            <Activity size={16} />
-            Recent Activity
-          </h2>
-          <div className="bg-[#1A1A1A] border border-[#00FF41]/20 rounded-lg overflow-hidden">
-            {activities.length === 0 ? (
-              <div className="p-8 text-center text-[#E0E0E0]/60 text-sm">
-                No recent activity
-              </div>
-            ) : (
-              <div className="divide-y divide-[#00FF41]/10">
-                {activities.map((activity) => (
-                  <div key={activity.id} className="p-4 hover:bg-[#00FF41]/5 transition-colors">
-                    <div className="flex items-start gap-3">
-                      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#00FF41]/10 flex items-center justify-center">
-                        <span className="text-[#00FF41] text-xs font-bold">
-                          {activity.agent.substring(0, 2).toUpperCase()}
-                        </span>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-mono text-sm text-[#00FF41]">
-                            {activity.agent}
-                          </span>
-                          <span className="text-xs text-[#E0E0E0]/40">
-                            {formatDistanceToNow(new Date(activity.timestamp))}{' '}
-                            ago
-                          </span>
-                        </div>
-                        <div className="text-sm text-[#E0E0E0]/80">
-                          {activity.action}
-                        </div>
-                        {activity.detail && (
-                          <div className="text-xs text-[#E0E0E0]/40 mt-1 truncate font-mono">
-                            {activity.detail}
+          <div className="flex items-center gap-2 mb-4">
+            <Activity className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-bold text-primary font-mono uppercase tracking-wider">
+              Recent Activity
+            </h2>
+          </div>
+          <Card>
+            <CardContent className="p-0">
+              {activities.length === 0 ? (
+                <div className="p-8 text-center text-muted-foreground text-sm">
+                  No recent activity
+                </div>
+              ) : (
+                <div className="divide-y">
+                  {activities.map((activity) => (
+                    <div key={activity.id} className="p-4 hover:bg-muted/50 transition-colors">
+                      <div className="flex items-start gap-3">
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                            {activity.agent.substring(0, 2).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-mono text-sm font-semibold text-primary">
+                              {activity.agent}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {formatDistanceToNow(new Date(activity.timestamp))}{' '}
+                              ago
+                            </span>
                           </div>
-                        )}
+                          <div className="text-sm">
+                            {activity.action}
+                          </div>
+                          {activity.detail && (
+                            <div className="text-xs text-muted-foreground mt-1 truncate font-mono">
+                              {activity.detail}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Quick Actions */}
         <div>
-          <h2 className="text-sm font-bold text-[#00FF41] mb-3 font-mono uppercase tracking-wider">
+          <h2 className="text-sm font-bold text-primary font-mono uppercase tracking-wider mb-4">
             Quick Actions
           </h2>
           <div className="space-y-3">
-            <Link
-              href="/"
-              className="block p-4 rounded-lg bg-[#00FF41]/10 border border-[#00FF41]/30 hover:bg-[#00FF41]/20 transition-all group"
-            >
-              <div className="flex items-center gap-3">
-                <Play size={20} className="text-[#00FF41]" />
-                <div>
-                  <div className="font-mono text-sm text-[#00FF41] font-bold">
+            <Link href="/">
+              <Button className="w-full justify-start h-auto p-4" variant="default">
+                <Play className="h-5 w-5 mr-3" />
+                <div className="text-left">
+                  <div className="font-mono text-sm font-bold">
                     Start New Project
                   </div>
-                  <div className="text-xs text-[#E0E0E0]/60">
+                  <div className="text-xs opacity-80 font-normal">
                     Begin agent session
                   </div>
                 </div>
-              </div>
+              </Button>
             </Link>
 
-            <Link
-              href="/dashboard/pr-review"
-              className="block p-4 rounded-lg bg-[#1A1A1A] border border-[#00FF41]/20 hover:border-[#00FF41]/40 transition-all"
-            >
-              <div className="flex items-center gap-3">
-                <Code size={20} className="text-[#00FF41]" />
-                <div>
-                  <div className="font-mono text-sm text-[#E0E0E0]">
+            <Link href="/dashboard/pr-review">
+              <Button className="w-full justify-start h-auto p-4" variant="outline">
+                <Code className="h-5 w-5 mr-3" />
+                <div className="text-left">
+                  <div className="font-mono text-sm font-semibold">
                     Review Code
                   </div>
-                  <div className="text-xs text-[#E0E0E0]/60">
+                  <div className="text-xs text-muted-foreground">
                     Approve PRs
                   </div>
                 </div>
-              </div>
+              </Button>
             </Link>
 
-            <Link
-              href="/dashboard/analytics"
-              className="block p-4 rounded-lg bg-[#1A1A1A] border border-[#00FF41]/20 hover:border-[#00FF41]/40 transition-all"
-            >
-              <div className="flex items-center gap-3">
-                <BarChart3 size={20} className="text-[#00FF41]" />
-                <div>
-                  <div className="font-mono text-sm text-[#E0E0E0]">
+            <Link href="/dashboard/analytics">
+              <Button className="w-full justify-start h-auto p-4" variant="outline">
+                <BarChart3 className="h-5 w-5 mr-3" />
+                <div className="text-left">
+                  <div className="font-mono text-sm font-semibold">
                     View Analytics
                   </div>
-                  <div className="text-xs text-[#E0E0E0]/60">
+                  <div className="text-xs text-muted-foreground">
                     Performance metrics
                   </div>
                 </div>
-              </div>
+              </Button>
             </Link>
 
-            <Link
-              href="/dashboard/team"
-              className="block p-4 rounded-lg bg-[#1A1A1A] border border-[#00FF41]/20 hover:border-[#00FF41]/40 transition-all"
-            >
-              <div className="flex items-center gap-3">
-                <Users size={20} className="text-[#00FF41]" />
-                <div>
-                  <div className="font-mono text-sm text-[#E0E0E0]">
+            <Link href="/dashboard/team">
+              <Button className="w-full justify-start h-auto p-4" variant="outline">
+                <Users className="h-5 w-5 mr-3" />
+                <div className="text-left">
+                  <div className="font-mono text-sm font-semibold">
                     Manage Team
                   </div>
-                  <div className="text-xs text-[#E0E0E0]/60">
+                  <div className="text-xs text-muted-foreground">
                     Configure agents
                   </div>
                 </div>
-              </div>
+              </Button>
             </Link>
           </div>
         </div>
