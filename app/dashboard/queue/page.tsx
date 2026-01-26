@@ -22,7 +22,7 @@ export default function WorkQueue() {
     title: '',
     description: '',
     priority: 'medium',
-    autonomous: true, // Default to autonomous mode
+    mode: 'autonomous', // 'chat', 'autonomous', or 'research'
   });
 
   useEffect(() => {
@@ -49,26 +49,34 @@ export default function WorkQueue() {
 
     setSubmitting(true);
     try {
-      const endpoint = newTask.autonomous ? '/api/run-autonomous' : '/api/run-project';
+      const endpoint =
+        newTask.mode === 'autonomous' ? '/api/run-autonomous' :
+        newTask.mode === 'research' ? '/api/run-research' :
+        '/api/run-project';
+
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: newTask.title,
           description: newTask.description,
+          topic: newTask.title,
+          focus_areas: newTask.description,
         }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        setNewTask({ title: '', description: '', priority: 'medium', autonomous: true });
+        setNewTask({ title: '', description: '', priority: 'medium', mode: 'autonomous' });
         fetchProjects();
 
-        if (newTask.autonomous && data.pr_url) {
+        if (newTask.mode === 'autonomous' && data.pr_url) {
           if (confirm(`Agents completed the work!\n\nFiles modified: ${data.changes?.length || 0}\n\nReview the PR now?`)) {
             window.location.href = `/review/${data.pr_number}`;
           }
+        } else if (newTask.mode === 'research') {
+          alert(`Research complete!\n\n${data.reports?.length || 0} reports generated`);
         } else {
           alert('Task submitted! Check the main chat to see your agents working.');
         }
@@ -187,31 +195,69 @@ export default function WorkQueue() {
                 </select>
               </div>
 
-              {/* Autonomous Mode Toggle */}
-              <div className="p-4 bg-[#0A0A0A] border border-primary/30 rounded">
-                <label className="flex items-start gap-3 cursor-pointer group">
-                  <div className="pt-0.5">
-                    <input
-                      type="checkbox"
-                      checked={newTask.autonomous}
-                      onChange={(e) =>
-                        setNewTask({ ...newTask, autonomous: e.target.checked })
-                      }
-                      className="w-5 h-5 bg-[#1A1A1A] border-2 border-primary/50 rounded checked:bg-primary checked:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer appearance-none relative
-                        checked:after:content-['✓'] checked:after:absolute checked:after:inset-0 checked:after:flex checked:after:items-center checked:after:justify-center checked:after:text-black checked:after:text-sm checked:after:font-bold"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-sm font-mono text-primary font-bold group-hover:text-primary/80 transition-colors">
-                      🤖 Autonomous Mode
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {newTask.autonomous ?
-                        '✓ Agents will write code and create a PR' :
-                        '○ Agents will discuss in chat only'}
-                    </div>
-                  </div>
+              {/* Mode Selection */}
+              <div className="space-y-2">
+                <label className="block text-sm font-mono text-[#E0E0E0]/80 mb-2">
+                  Team Mode
                 </label>
+                <div className="space-y-2">
+                  <label className="flex items-start gap-3 cursor-pointer group p-3 bg-[#0A0A0A] border border-primary/30 rounded hover:border-primary/50 transition-colors">
+                    <input
+                      type="radio"
+                      name="mode"
+                      value="autonomous"
+                      checked={newTask.mode === 'autonomous'}
+                      onChange={(e) => setNewTask({ ...newTask, mode: e.target.value })}
+                      className="mt-0.5 w-4 h-4"
+                    />
+                    <div className="flex-1">
+                      <div className="text-sm font-mono text-primary font-bold">
+                        🤖 Autonomous Coding
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Engineers write code and create a PR
+                      </div>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-3 cursor-pointer group p-3 bg-[#0A0A0A] border border-primary/30 rounded hover:border-primary/50 transition-colors">
+                    <input
+                      type="radio"
+                      name="mode"
+                      value="research"
+                      checked={newTask.mode === 'research'}
+                      onChange={(e) => setNewTask({ ...newTask, mode: e.target.value })}
+                      className="mt-0.5 w-4 h-4"
+                    />
+                    <div className="flex-1">
+                      <div className="text-sm font-mono text-primary font-bold">
+                        🔍 Research Mode
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Analysts research trends and write reports
+                      </div>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-3 cursor-pointer group p-3 bg-[#0A0A0A] border border-primary/30 rounded hover:border-primary/50 transition-colors">
+                    <input
+                      type="radio"
+                      name="mode"
+                      value="chat"
+                      checked={newTask.mode === 'chat'}
+                      onChange={(e) => setNewTask({ ...newTask, mode: e.target.value })}
+                      className="mt-0.5 w-4 h-4"
+                    />
+                    <div className="flex-1">
+                      <div className="text-sm font-mono text-primary font-bold">
+                        💬 Chat Discussion
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Team discusses in chat without code/reports
+                      </div>
+                    </div>
+                  </label>
+                </div>
               </div>
 
               <button
@@ -220,19 +266,29 @@ export default function WorkQueue() {
                 className="w-full py-3 bg-primary text-primary-foreground font-mono font-bold rounded-md hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-lg hover:shadow-primary/20"
               >
                 {submitting ?
-                  (newTask.autonomous ? '⚙️ Agents Working...' : 'Submitting...') :
-                  (newTask.autonomous ? '🚀 Start Autonomous Build' : '💬 Start Chat Discussion')}
+                  (newTask.mode === 'autonomous' ? '⚙️ Building...' :
+                   newTask.mode === 'research' ? '🔍 Researching...' :
+                   'Submitting...') :
+                  (newTask.mode === 'autonomous' ? '🚀 Start Build' :
+                   newTask.mode === 'research' ? '🔍 Start Research' :
+                   '💬 Start Chat')}
               </button>
 
-              {newTask.autonomous ? (
+              {newTask.mode === 'autonomous' ? (
                 <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded">
                   <p className="text-xs text-blue-400 text-center">
-                    ⚡ Agents will read your code, write files, commit changes, and create a PR for your review
+                    ⚡ Engineers will write code, commit changes, and create a PR
+                  </p>
+                </div>
+              ) : newTask.mode === 'research' ? (
+                <div className="p-3 bg-purple-500/10 border border-purple-500/30 rounded">
+                  <p className="text-xs text-purple-400 text-center">
+                    📊 Analysts will research trends and generate reports for decision-making
                   </p>
                 </div>
               ) : (
                 <p className="text-xs text-[#E0E0E0]/40 text-center">
-                  Agents will discuss the project in chat without modifying code
+                  Team will discuss the project in chat without taking action
                 </p>
               )}
             </div>
