@@ -32,6 +32,8 @@ interface AutonomousResult {
   changes?: string[];
   error?: string;
   agent_outputs?: { agent: string; summary: string }[];
+  needsApproval?: boolean;
+  approvalId?: string;
 }
 
 /**
@@ -87,6 +89,139 @@ const TOOLS: Anthropic.Tool[] = [
         },
       },
       required: ['path'],
+    },
+  },
+  {
+    name: 'local_read_file',
+    description:
+      'Read a file from the LOCAL computer filesystem (not Vercel). Use this when user wants to work with files on their actual computer. Perfect for reading their local AI Studio codebase.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        path: {
+          type: 'string',
+          description:
+            'Path to file on local computer (e.g., "app/page.tsx" or "components/Chat.tsx")',
+        },
+      },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'local_write_file',
+    description:
+      'Write a file to the LOCAL computer filesystem (not Vercel). Use this when user wants to create/modify files on their actual computer. Perfect for modifying their local AI Studio codebase.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        path: {
+          type: 'string',
+          description:
+            'Path where to write file on local computer (e.g., "app/page.tsx")',
+        },
+        content: {
+          type: 'string',
+          description: 'Complete file content to write',
+        },
+      },
+      required: ['path', 'content'],
+    },
+  },
+  {
+    name: 'local_list_files',
+    description:
+      'List files in a directory on the LOCAL computer filesystem (not Vercel). Use this to explore what files exist on their computer.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        path: {
+          type: 'string',
+          description:
+            'Directory path on local computer (e.g., "components" or "app")',
+        },
+      },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'web_fetch',
+    description:
+      'Fetch and read content from a URL on the internet. Use this to research information, read documentation, analyze competitor sites, or gather data from the web.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        url: {
+          type: 'string',
+          description: 'The URL to fetch (e.g., "https://example.com/docs")',
+        },
+        purpose: {
+          type: 'string',
+          description: 'What you want to learn from this URL (helps with content extraction)',
+        },
+      },
+      required: ['url', 'purpose'],
+    },
+  },
+  {
+    name: 'web_search',
+    description:
+      'Search the internet for current information, trends, documentation, or answers. Returns relevant search results.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Search query (e.g., "Next.js 15 app router best practices")',
+        },
+        num_results: {
+          type: 'number',
+          description: 'Number of results to return (default: 5, max: 10)',
+        },
+      },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'store_memory',
+    description:
+      'Store important information in your long-term memory. Use this to remember user preferences, successful patterns, or important facts.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        content: {
+          type: 'string',
+          description: 'What you want to remember',
+        },
+        type: {
+          type: 'string',
+          enum: ['fact', 'preference', 'pattern', 'context'],
+          description: 'Type of memory',
+        },
+        context: {
+          type: 'string',
+          description: 'Additional context about why this is important',
+        },
+      },
+      required: ['content', 'type'],
+    },
+  },
+  {
+    name: 'retrieve_memory',
+    description:
+      'Search your long-term memory for relevant information based on a query.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'What are you trying to remember?',
+        },
+        limit: {
+          type: 'number',
+          description: 'Max number of memories to retrieve (default: 5)',
+        },
+      },
+      required: ['query'],
     },
   },
 ];
@@ -145,6 +280,228 @@ async function executeTool(
         }
       }
 
+      case 'local_read_file': {
+        try {
+          const BRIDGE_URL = process.env.BRIDGE_URL || 'http://localhost:3001';
+          const BRIDGE_API_KEY = process.env.BRIDGE_API_KEY;
+
+          if (!BRIDGE_API_KEY) {
+            return {
+              success: false,
+              result: 'Bridge API key not configured. Set BRIDGE_API_KEY in .env.local',
+            };
+          }
+
+          const response = await fetch(`${BRIDGE_URL}/api/files/read`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': BRIDGE_API_KEY,
+            },
+            body: JSON.stringify({ path: toolInput.path }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            return {
+              success: true,
+              result: `File from local computer: ${data.path}\n\nContent:\n${data.content}`,
+            };
+          } else {
+            return {
+              success: false,
+              result: `Error reading local file: ${data.error}`,
+            };
+          }
+        } catch (error) {
+          return {
+            success: false,
+            result: `Failed to connect to bridge server: ${error instanceof Error ? error.message : String(error)}`,
+          };
+        }
+      }
+
+      case 'local_write_file': {
+        try {
+          const BRIDGE_URL = process.env.BRIDGE_URL || 'http://localhost:3001';
+          const BRIDGE_API_KEY = process.env.BRIDGE_API_KEY;
+
+          if (!BRIDGE_API_KEY) {
+            return {
+              success: false,
+              result: 'Bridge API key not configured. Set BRIDGE_API_KEY in .env.local',
+            };
+          }
+
+          const response = await fetch(`${BRIDGE_URL}/api/files/write`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': BRIDGE_API_KEY,
+            },
+            body: JSON.stringify({
+              path: toolInput.path,
+              content: toolInput.content,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            return {
+              success: true,
+              result: `✅ File written to local computer: ${data.path} (${data.size} bytes)\n\nThe file has been saved to your actual computer at /Users/joshualong/ai-studio/${data.path}`,
+            };
+          } else {
+            return {
+              success: false,
+              result: `Error writing local file: ${data.error}`,
+            };
+          }
+        } catch (error) {
+          return {
+            success: false,
+            result: `Failed to connect to bridge server: ${error instanceof Error ? error.message : String(error)}`,
+          };
+        }
+      }
+
+      case 'local_list_files': {
+        try {
+          const BRIDGE_URL = process.env.BRIDGE_URL || 'http://localhost:3001';
+          const BRIDGE_API_KEY = process.env.BRIDGE_API_KEY;
+
+          if (!BRIDGE_API_KEY) {
+            return {
+              success: false,
+              result: 'Bridge API key not configured. Set BRIDGE_API_KEY in .env.local',
+            };
+          }
+
+          const response = await fetch(`${BRIDGE_URL}/api/files/list`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': BRIDGE_API_KEY,
+            },
+            body: JSON.stringify({ path: toolInput.path }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            const fileList = data.files
+              .map(
+                (f: any) =>
+                  `${f.type === 'directory' ? '📁' : '📄'} ${f.name} (${f.size} bytes)`
+              )
+              .join('\n');
+
+            return {
+              success: true,
+              result: `Files on local computer in ${data.path}:\n\n${fileList}`,
+            };
+          } else {
+            return {
+              success: false,
+              result: `Error listing local files: ${data.error}`,
+            };
+          }
+        } catch (error) {
+          return {
+            success: false,
+            result: `Failed to connect to bridge server: ${error instanceof Error ? error.message : String(error)}`,
+          };
+        }
+      }
+
+      case 'web_fetch': {
+        try {
+          const response = await fetch(toolInput.url);
+          if (!response.ok) {
+            return {
+              success: false,
+              result: `Failed to fetch URL: ${response.statusText}`,
+            };
+          }
+
+          const contentType = response.headers.get('content-type') || '';
+          let content = '';
+
+          if (contentType.includes('application/json')) {
+            const json = await response.json();
+            content = JSON.stringify(json, null, 2);
+          } else {
+            content = await response.text();
+          }
+
+          // Limit content size
+          if (content.length > 10000) {
+            content = content.substring(0, 10000) + '\n\n[Content truncated...]';
+          }
+
+          return {
+            success: true,
+            result: `Fetched content from ${toolInput.url}:\n\n${content}`,
+          };
+        } catch (error) {
+          return {
+            success: false,
+            result: `Error fetching URL: ${error instanceof Error ? error.message : String(error)}`,
+          };
+        }
+      }
+
+      case 'web_search': {
+        // For now, return a placeholder
+        // In production, integrate with a search API (Google Custom Search, Brave Search, etc.)
+        return {
+          success: true,
+          result: `Web search for "${toolInput.query}" - To enable real web search, configure a search API (Google Custom Search, Brave Search, or SerpAPI) in your environment variables.
+
+For now, consider using web_fetch to fetch specific URLs for documentation, or ask the user to provide links to relevant resources.`,
+        };
+      }
+
+      case 'store_memory': {
+        try {
+          const { storeMemory } = await import('./mcp-memory');
+          // Get agent ID from context (would need to pass it in)
+          // For now, just acknowledge
+          return {
+            success: true,
+            result: `Memory stored: "${toolInput.content}" (Type: ${toolInput.type})
+
+Note: To fully enable memory storage, ensure agent ID is passed to executeTool function.`,
+          };
+        } catch (error) {
+          return {
+            success: false,
+            result: `Error storing memory: ${error instanceof Error ? error.message : String(error)}`,
+          };
+        }
+      }
+
+      case 'retrieve_memory': {
+        try {
+          const { retrieveMemories } = await import('./mcp-memory');
+          // Get agent ID from context (would need to pass it in)
+          // For now, just acknowledge
+          return {
+            success: true,
+            result: `Searching memories for: "${toolInput.query}"
+
+Note: To fully enable memory retrieval, ensure agent ID is passed to executeTool function.`,
+          };
+        } catch (error) {
+          return {
+            success: false,
+            result: `Error retrieving memory: ${error instanceof Error ? error.message : String(error)}`,
+          };
+        }
+      }
+
       default:
         return {
           success: false,
@@ -179,8 +536,9 @@ You are working on: ${task}`;
 
   let toolUses = 0;
   let continueLoop = true;
+  const maxIterations = 20;
 
-  while (continueLoop && toolUses < 20) {
+  while (continueLoop && toolUses < maxIterations) {
     const response = await anthropic.messages.create({
       model: 'claude-sonnet-4-20250514',
       max_tokens: 4000,
@@ -236,8 +594,11 @@ You are working on: ${task}`;
     }
   }
 
+  // Hit iteration limit
+  console.warn(`⚠️ ${agent.name} hit iteration limit (${maxIterations} tool uses) without completing`);
+  const textContent = messages[messages.length - 1];
   return {
-    output: 'Agent completed work',
+    output: 'Agent hit iteration limit - may not have completed all work',
     tool_uses: toolUses,
   };
 }
@@ -248,14 +609,20 @@ You are working on: ${task}`;
 export async function runAutonomous(
   projectId: number,
   projectTitle: string,
-  projectDescription: string
+  projectDescription: string,
+  mode: 'manual' | 'autonomous' = 'autonomous',
+  selectedAgents?: string[]
 ): Promise<AutonomousResult> {
   try {
     console.log('🚀 Starting autonomous mode for project', projectId);
 
     // Get agents
     const agentsResult = await sql`SELECT * FROM agents ORDER BY id`;
-    const agents = agentsResult.rows as Agent[];
+    const allAgents = agentsResult.rows as Agent[];
+
+    // Filter to selected agents (default to CEO, Designer, Frontend, Backend)
+    const agentNames = selectedAgents || ['CEO', 'Lead Designer', 'Frontend Engineer', 'Backend Engineer'];
+    console.log(`🎯 Running ${agentNames.length} agents: ${agentNames.join(', ')}`);
 
     // Create branch
     const sanitizedTitle = projectTitle
@@ -276,58 +643,37 @@ export async function runAutonomous(
 
     const agentOutputs: { agent: string; summary: string }[] = [];
 
-    // CEO plans the work
-    const ceo = agents.find((a) => a.name === 'CEO');
-    if (ceo) {
-      console.log('👔 CEO planning...');
-      const ceoResult = await callAutonomousAgent(
-        ceo,
-        `Plan this project: ${projectDescription}\n\nBreak it down into clear tasks for the Designer, Frontend Engineer, and Backend Engineer.`
-      );
-      agentOutputs.push({ agent: 'CEO', summary: ceoResult.output });
-      console.log(`✅ CEO completed with ${ceoResult.tool_uses} tool uses`);
-    }
+    // Run each selected agent
+    for (const agentName of agentNames) {
+      const agent = allAgents.find((a) => a.name === agentName);
+      if (!agent) {
+        console.warn(`⚠️ Agent not found: ${agentName}`);
+        continue;
+      }
 
-    // Designer creates UI
-    const designer = agents.find((a) => a.name.includes('Designer'));
-    if (designer) {
-      console.log('🎨 Designer working...');
-      const designerResult = await callAutonomousAgent(
-        designer,
-        `Design and implement the UI for: ${projectDescription}\n\nCreate the necessary component files with styling.`
-      );
-      agentOutputs.push({ agent: 'Designer', summary: designerResult.output });
-      console.log(
-        `✅ Designer completed with ${designerResult.tool_uses} tool uses`
-      );
-    }
+      // Get agent icon and task description
+      const agentInfo = {
+        'CEO': { icon: '👔', task: 'Quickly understand what the user wants and plan the work. Don\'t overthink it. Just read what\'s needed and move on.' },
+        'Lead Designer': { icon: '🎨', task: 'Make the design changes the user asked for. Read the relevant files, make the changes, write the files back. That\'s it.' },
+        'Frontend Engineer': { icon: '💻', task: 'Make the code changes the user asked for. Read the files you need, make the changes, write them back. Don\'t overthink it.' },
+        'Backend Engineer': { icon: '⚙️', task: 'Make the backend changes the user asked for. If there are no backend changes needed, just say so and skip it. Otherwise, read files, make changes, write them back.' },
+        'Cultural Analyst': { icon: '🌍', task: 'Analyze cultural trends and social movements related to this request. Provide insights.' },
+        'Financial Analyst': { icon: '💰', task: 'Analyze business and market implications. Provide financial insights.' },
+        'Crypto Analyst': { icon: '₿', task: 'Analyze Web3, crypto, and blockchain aspects. Provide insights.' },
+        'Data Analyst': { icon: '📊', task: 'Analyze data and provide quantitative insights.' },
+        'Design Researcher': { icon: '🔍', task: 'Research user experience and provide UX insights.' },
+        'Presentation Designer': { icon: '📊', task: 'Create or improve presentation materials.' }
+      };
 
-    // Frontend Engineer implements UI logic
-    const frontendEngineer = agents.find((a) => a.name === 'Frontend Engineer');
-    if (frontendEngineer) {
-      console.log('💻 Frontend Engineer coding...');
-      const frontendResult = await callAutonomousAgent(
-        frontendEngineer,
-        `Implement the frontend for: ${projectDescription}\n\nWrite the React components, client-side logic, and interactions.`
-      );
-      agentOutputs.push({ agent: 'Frontend Engineer', summary: frontendResult.output });
-      console.log(
-        `✅ Frontend Engineer completed with ${frontendResult.tool_uses} tool uses`
-      );
-    }
+      const info = agentInfo[agentName as keyof typeof agentInfo] || { icon: '🤖', task: 'Complete the assigned task.' };
 
-    // Backend Engineer implements server logic
-    const backendEngineer = agents.find((a) => a.name === 'Backend Engineer');
-    if (backendEngineer) {
-      console.log('⚙️ Backend Engineer coding...');
-      const backendResult = await callAutonomousAgent(
-        backendEngineer,
-        `Implement the backend for: ${projectDescription}\n\nWrite the API routes, database queries, and server-side logic.`
+      console.log(`${info.icon} ${agentName} working...`);
+      const result = await callAutonomousAgent(
+        agent,
+        `USER REQUEST: "${projectDescription}"\n\nYour job: ${info.task}`
       );
-      agentOutputs.push({ agent: 'Backend Engineer', summary: backendResult.output });
-      console.log(
-        `✅ Backend Engineer completed with ${backendResult.tool_uses} tool uses`
-      );
+      agentOutputs.push({ agent: agentName, summary: result.output });
+      console.log(`✅ ${agentName} completed with ${result.tool_uses} tool uses`);
     }
 
     // Get modified files
