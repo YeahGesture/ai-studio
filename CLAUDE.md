@@ -177,6 +177,12 @@ Designer: [references the previous conversation about login page]
   - Added Figma API access documentation to designer's knowledge base
   - Designer now knows they have Figma access through the API
   - Located at /api/setup-figma-access
+- **Setup Claude Code knowledge for Engineers**
+  - Added Claude Code development environment documentation to both engineers
+  - Engineers know they can use Claude Code for development
+  - Engineers understand GitHub push workflow (branches → commits → PRs)
+  - Located at /api/setup-claude-code-access
+  - **Result: Engineers can now receive commands and push code to GitHub via PRs**
 
 ### Important Reminders
 - Never commit .env.local (contains API keys)
