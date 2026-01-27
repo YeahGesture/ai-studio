@@ -4,7 +4,7 @@ import { createProject } from '@/lib/agents/orchestrator';
 
 export async function POST(request: Request) {
   try {
-    const { title, description } = await request.json();
+    const { title, description, mode = 'manual' } = await request.json();
 
     if (!title || !description) {
       return NextResponse.json(
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const projectId = await createProject(title, description);
 
     // Run autonomous mode (agents will create actual code)
-    const result = await runAutonomous(projectId, title, description);
+    const result = await runAutonomous(projectId, title, description, mode);
 
     if (!result.success) {
       return NextResponse.json({
@@ -34,8 +34,13 @@ export async function POST(request: Request) {
       pr_url: result.pr_url,
       pr_number: result.pr_number,
       changes: result.changes,
-      message: 'Agents completed the work and created a PR for review!',
+      message: result.needsApproval
+        ? 'Changes ready for approval!'
+        : 'Agents completed the work and created a PR for review!',
       agent_outputs: result.agent_outputs,
+      needsApproval: result.needsApproval,
+      approvalId: result.approvalId,
+      approvalType: result.approvalType,
     });
   } catch (error) {
     console.error('Autonomous mode error:', error);

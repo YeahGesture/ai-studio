@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { MessageContent } from '@/components/MessageContent';
+import { ModeToggle } from '@/components/ModeToggle';
+import { EngineerModeButton } from '@/components/EngineerModeButton';
+import { UsageBadge } from '@/components/UsageBadge';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface AgentResponse {
@@ -12,12 +15,12 @@ interface AgentResponse {
 
 interface Message {
   id: number;
-  sender: 'user' | 'ceo' | 'designer' | 'engineer';
+  sender: 'user' | 'ceo' | 'designer' | 'engineer' | 'backend' | 'research-lead' | 'data-analyst' | 'market-researcher';
   content: string;
   timestamp: Date;
 }
 
-type ChatMode = 'team' | 'ceo' | 'designer' | 'engineer';
+type ChatMode = 'team' | 'ceo' | 'designer' | 'engineer' | 'backend' | 'research-lead' | 'data-analyst' | 'market-researcher';
 
 interface HistoryProject {
   id: number;
@@ -40,6 +43,7 @@ export default function Home() {
   const [sheetView, setSheetView] = useState<'conversations' | 'history'>('conversations');
   const [conversationLoaded, setConversationLoaded] = useState(false);
   const [currentAgentProjects, setCurrentAgentProjects] = useState<HistoryProject[]>([]);
+  const [operationMode, setOperationMode] = useState<'manual' | 'autonomous'>('manual');
 
   // Mock agents data with status
   const agents = [
@@ -72,6 +76,46 @@ export default function Home() {
       status: loading ? 'thinking' as const : 'active' as const,
       icon: '💻',
       color: '#00CC66'
+    },
+    {
+      id: 'backend' as const,
+      name: 'Backend Engineer',
+      role: 'Senior Backend Developer',
+      expertise: 'Node.js, APIs, Databases, System Architecture',
+      backstory: 'Backend specialist focused on scalable systems',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '💾',
+      color: '#9966FF'
+    },
+    {
+      id: 'research-lead' as const,
+      name: 'Research Lead',
+      role: 'Head of Research',
+      expertise: 'Research coordination, strategic analysis',
+      backstory: 'Research director who synthesizes findings',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '🔬',
+      color: '#FF3366'
+    },
+    {
+      id: 'data-analyst' as const,
+      name: 'Data Analyst',
+      role: 'Quantitative Researcher',
+      expertise: 'Data analysis, market metrics',
+      backstory: 'Data scientist analyzing market trends',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '📊',
+      color: '#33CCFF'
+    },
+    {
+      id: 'market-researcher' as const,
+      name: 'Market Researcher',
+      role: 'Market Trends Analyst',
+      expertise: 'Market trends, competitive analysis',
+      backstory: 'Market analyst studying industry trends',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '📈',
+      color: '#FFAA00'
     }
   ];
 
@@ -99,7 +143,8 @@ export default function Home() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             projectBrief: message,
-            projectId: projectId // Pass existing projectId to continue conversation
+            projectId: projectId, // Pass existing projectId to continue conversation
+            mode: operationMode // Pass operation mode
           }),
         });
 
@@ -108,6 +153,19 @@ export default function Home() {
         if (data.success) {
           const responses = data.responses;
           setProjectId(data.projectId);
+
+          // Check if team executed changes
+          if (data.needsApproval) {
+            alert(`✅ Team has prepared changes!\n\nReview at: /approvals/${data.approvalId}\n\nFiles changed: ${data.changes?.length || 0}`);
+          } else if (data.pr_url) {
+            alert(`🎉 Team completed the work!\n\nPR created: ${data.pr_url}\n\nFiles changed: ${data.changes?.length || 0}`);
+          } else if (operationMode === 'manual' || operationMode === 'autonomous') {
+            console.log('💬 Team in execution mode');
+          } else {
+            console.log('💬 Team responses received (read-only chat mode)');
+            console.log('ℹ️ Agents can read files and suggest changes, but cannot write files');
+            console.log('💡 Select Manual or Autonomous mode to let agents actually build things');
+          }
 
           // Add all agent responses
           const newMessages: Message[] = [];
@@ -137,9 +195,19 @@ export default function Home() {
               timestamp: new Date()
             });
           }
+          if (responses.backend) {
+            newMessages.push({
+              id: baseTimestamp + 4,
+              sender: 'backend',
+              content: responses.backend,
+              timestamp: new Date()
+            });
+          }
 
           if (newMessages.length > 0) {
             setMessages(prev => [...prev, ...newMessages]);
+          } else {
+            console.warn('No agent responses received:', responses);
           }
         } else {
           alert('Error: ' + data.error);
@@ -166,7 +234,11 @@ export default function Home() {
         const agentNames: Record<string, string> = {
           ceo: 'CEO',
           designer: 'Lead Designer',
-          engineer: 'Frontend Engineer'
+          engineer: 'Frontend Engineer',
+          backend: 'Backend Engineer',
+          'research-lead': 'Research Lead',
+          'data-analyst': 'Data Analyst',
+          'market-researcher': 'Market Researcher'
         };
 
         // Call individual agent with memory
@@ -232,7 +304,11 @@ export default function Home() {
           id: conv.id,
           sender: conv.from_agent_id === 1 ? 'ceo' :
                  conv.from_agent_id === 2 ? 'designer' :
-                 conv.from_agent_id === 3 ? 'engineer' : 'user',
+                 conv.from_agent_id === 3 ? 'engineer' :
+                 conv.from_agent_id === 4 ? 'backend' :
+                 conv.from_agent_id === 5 ? 'research-lead' :
+                 conv.from_agent_id === 6 ? 'data-analyst' :
+                 conv.from_agent_id === 7 ? 'market-researcher' : 'user',
           content: conv.message,
           timestamp: new Date(conv.created_at)
         }));
@@ -284,7 +360,11 @@ export default function Home() {
       const agentNames: Record<string, string> = {
         ceo: 'CEO',
         designer: 'Lead Designer',
-        engineer: 'Frontend Engineer'
+        engineer: 'Frontend Engineer',
+        backend: 'Backend Engineer',
+        'research-lead': 'Research Lead',
+        'data-analyst': 'Data Analyst',
+        'market-researcher': 'Market Researcher'
       };
       await loadAgentConversations(agentNames[newMode]);
     }
@@ -318,6 +398,23 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Usage Badge */}
+            <UsageBadge />
+
+            {/* Engineer Mode Button - Show for engineers in 1:1 mode */}
+            {chatMode !== 'team' && (
+              <EngineerModeButton
+                agentName={getAgentInfo(chatMode)?.name || ''}
+                onTaskComplete={(result) => {
+                  if (result.needsApproval) {
+                    alert(`✅ Changes ready! View at /approvals/${result.approvalId}`);
+                  } else if (result.pr_url) {
+                    window.open(result.pr_url, '_blank');
+                  }
+                }}
+              />
+            )}
+
             {/* Dashboard Link */}
             <a
               href="/dashboard"
@@ -474,6 +571,25 @@ export default function Home() {
         )}
       </div>
 
+      {/* Mode Toggle - Always show in team mode */}
+      {chatMode === 'team' && (
+        <div className="flex-shrink-0 px-4 pb-4">
+          <div className="space-y-2">
+            <ModeToggle
+              value={operationMode}
+              onChange={setOperationMode}
+              disabled={loading}
+            />
+            {messages.length > 0 && (
+              <p className="text-xs text-[#808080] text-center">
+                Current mode: <span className="text-[#00FF41]">{operationMode === 'manual' ? '🎯 Manual' : '🚀 Autonomous'}</span>
+                {operationMode === 'manual' ? ' (requires approval)' : ' (fully automated)'}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Smart Input Zone - Fixed at Bottom */}
       <div className="flex-shrink-0 bg-[#1A1A1A] border-t border-[#2A2A2A] p-4 safe-area-bottom">
         <form onSubmit={handleSubmit} className="flex items-end gap-2">
@@ -565,7 +681,11 @@ export default function Home() {
                         const agentNames: Record<string, string> = {
                           ceo: 'CEO',
                           designer: 'Lead Designer',
-                          engineer: 'Frontend Engineer'
+                          engineer: 'Frontend Engineer',
+                          backend: 'Backend Engineer',
+                          'research-lead': 'Research Lead',
+                          'data-analyst': 'Data Analyst',
+                          'market-researcher': 'Market Researcher'
                         };
                         loadAgentConversations(agentNames[chatMode]);
                       }

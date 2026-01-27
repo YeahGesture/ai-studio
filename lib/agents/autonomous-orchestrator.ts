@@ -14,6 +14,7 @@ import {
   createPullRequest,
   generatePRDescription,
 } from '../tools/github-operations';
+import { createDeployment } from '../tools/vercel-operations';
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY!,
@@ -32,6 +33,74 @@ interface AutonomousResult {
   changes?: string[];
   error?: string;
   agent_outputs?: { agent: string; summary: string }[];
+  needsApproval?: boolean;
+  approvalType?: string;
+  approvalId?: number;
+  pendingChanges?: any[];
+}
+
+/**
+ * Log agent activity to database
+ */
+async function logActivity(params: {
+  project_id: number;
+  agent_id: number;
+  activity_type: string;
+  status: string;
+  file_path?: string;
+  details?: string;
+  metadata?: any;
+}) {
+  try {
+    await sql`
+      INSERT INTO agent_activities
+      (project_id, agent_id, activity_type, details, file_path, status, metadata)
+      VALUES (
+        ${params.project_id},
+        ${params.agent_id},
+        ${params.activity_type},
+        ${params.details || null},
+        ${params.file_path || null},
+        ${params.status},
+        ${params.metadata ? JSON.stringify(params.metadata) : null}
+      )
+    `;
+  } catch (error) {
+    console.error('Error logging activity:', error);
+  }
+}
+
+/**
+ * Create a pending approval
+ */
+async function createApproval(params: {
+  project_id: number;
+  agent_id: number;
+  approval_type: string;
+  file_changes?: any[];
+  git_branch?: string;
+  commit_message?: string;
+}): Promise<number | null> {
+  try {
+    const result = await sql`
+      INSERT INTO pending_approvals
+      (project_id, agent_id, approval_type, file_changes, git_branch, commit_message, status)
+      VALUES (
+        ${params.project_id},
+        ${params.agent_id},
+        ${params.approval_type},
+        ${params.file_changes ? JSON.stringify(params.file_changes) : null},
+        ${params.git_branch || null},
+        ${params.commit_message || null},
+        'pending'
+      )
+      RETURNING id
+    `;
+    return result.rows[0]?.id || null;
+  } catch (error) {
+    console.error('Error creating approval:', error);
+    return null;
+  }
 }
 
 /**
@@ -89,6 +158,26 @@ const TOOLS: Anthropic.Tool[] = [
       required: ['path'],
     },
   },
+  {
+    name: 'deploy_to_vercel',
+    description:
+      'Deploy the current branch to Vercel. Use this after pushing code to GitHub. Only available in autonomous mode or when user approves in manual mode.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        branch_name: {
+          type: 'string',
+          description: 'Git branch to deploy',
+        },
+        environment: {
+          type: 'string',
+          enum: ['preview', 'production'],
+          description: 'Deployment target (default: preview)',
+        },
+      },
+      required: ['branch_name'],
+    },
+  },
 ];
 
 /**
@@ -96,8 +185,14 @@ const TOOLS: Anthropic.Tool[] = [
  */
 async function executeTool(
   toolName: string,
-  toolInput: any
-): Promise<{ result: string; success: boolean }> {
+  toolInput: any,
+  context: {
+    mode: 'manual' | 'autonomous';
+    projectId: number;
+    agentId: number;
+    hasCheckedCode: boolean;
+  }
+): Promise<{ result: string; success: boolean; needsApproval?: boolean }> {
   try {
     switch (toolName) {
       case 'read_file': {
@@ -116,17 +211,54 @@ async function executeTool(
       }
 
       case 'write_file': {
-        const result = await writeFile(toolInput.path, toolInput.content);
-        if (result.success) {
-          return {
-            success: true,
-            result: `Successfully wrote to ${toolInput.path}`,
-          };
-        } else {
+        // Pre-code validation: ensure agent has checked code first
+        if (!context.hasCheckedCode) {
           return {
             success: false,
-            result: `Error: ${result.error}`,
+            result: 'ERROR: You must use read_file or list_files to check existing code before writing files. This ensures you understand the codebase structure and avoid duplicating or breaking existing functionality.',
           };
+        }
+
+        if (context.mode === 'manual') {
+          // Manual mode: log activity as awaiting approval, don't write file yet
+          await logActivity({
+            project_id: context.projectId,
+            agent_id: context.agentId,
+            activity_type: 'file_write',
+            status: 'awaiting_approval',
+            file_path: toolInput.path,
+            details: 'File write awaiting approval',
+            metadata: { content_preview: toolInput.content.substring(0, 200) },
+          });
+
+          return {
+            success: true,
+            needsApproval: true,
+            result: `File write queued for approval: ${toolInput.path}. Waiting for user approval before writing.`,
+          };
+        } else {
+          // Autonomous mode: write file immediately
+          const result = await writeFile(toolInput.path, toolInput.content);
+          if (result.success) {
+            await logActivity({
+              project_id: context.projectId,
+              agent_id: context.agentId,
+              activity_type: 'file_write',
+              status: 'completed',
+              file_path: toolInput.path,
+              details: 'File written successfully',
+            });
+
+            return {
+              success: true,
+              result: `Successfully wrote to ${toolInput.path}`,
+            };
+          } else {
+            return {
+              success: false,
+              result: `Error: ${result.error}`,
+            };
+          }
         }
       }
 
@@ -142,6 +274,93 @@ async function executeTool(
             success: false,
             result: `Error: ${result.error}`,
           };
+        }
+      }
+
+      case 'deploy_to_vercel': {
+        const environment = toolInput.environment || 'preview';
+
+        if (context.mode === 'manual') {
+          // Manual mode: log activity as awaiting approval
+          await logActivity({
+            project_id: context.projectId,
+            agent_id: context.agentId,
+            activity_type: 'deploy_start',
+            status: 'awaiting_approval',
+            details: `Deployment to ${environment} awaiting approval`,
+            metadata: { branch: toolInput.branch_name, environment },
+          });
+
+          return {
+            success: true,
+            needsApproval: true,
+            result: `Deployment to ${environment} queued for approval. Branch: ${toolInput.branch_name}`,
+          };
+        } else {
+          // Autonomous mode: deploy immediately
+          await logActivity({
+            project_id: context.projectId,
+            agent_id: context.agentId,
+            activity_type: 'deploy_start',
+            status: 'in_progress',
+            details: `Starting deployment to ${environment}`,
+            metadata: { branch: toolInput.branch_name, environment },
+          });
+
+          const deployResult = await createDeployment(
+            toolInput.branch_name,
+            environment
+          );
+
+          if (deployResult.success) {
+            // Save to deployments table
+            try {
+              await sql`
+                INSERT INTO deployments
+                (project_id, agent_id, vercel_deployment_id, deployment_url, git_branch, status)
+                VALUES (
+                  ${context.projectId},
+                  ${context.agentId},
+                  ${deployResult.deployment_id},
+                  ${deployResult.url},
+                  ${toolInput.branch_name},
+                  ${deployResult.status}
+                )
+              `;
+            } catch (error) {
+              console.error('Error saving deployment:', error);
+            }
+
+            await logActivity({
+              project_id: context.projectId,
+              agent_id: context.agentId,
+              activity_type: 'deploy_complete',
+              status: 'completed',
+              details: `Deployment started successfully`,
+              metadata: {
+                deployment_id: deployResult.deployment_id,
+                url: deployResult.url,
+              },
+            });
+
+            return {
+              success: true,
+              result: `Deployment started successfully! URL: ${deployResult.url}\nDeployment ID: ${deployResult.deployment_id}\nStatus: ${deployResult.status}`,
+            };
+          } else {
+            await logActivity({
+              project_id: context.projectId,
+              agent_id: context.agentId,
+              activity_type: 'deploy_complete',
+              status: 'failed',
+              details: `Deployment failed: ${deployResult.error}`,
+            });
+
+            return {
+              success: false,
+              result: `Deployment failed: ${deployResult.error}`,
+            };
+          }
         }
       }
 
@@ -164,8 +383,12 @@ async function executeTool(
  */
 async function callAutonomousAgent(
   agent: Agent,
-  task: string
-): Promise<{ output: string; tool_uses: number }> {
+  task: string,
+  context: {
+    mode: 'manual' | 'autonomous';
+    projectId: number;
+  }
+): Promise<{ output: string; tool_uses: number; needsApproval: boolean }> {
   const systemPrompt = `${AGENT_PROMPTS[`${agent.name.toLowerCase().replace(/\s+/g, '_')}_autonomous` as keyof typeof AGENT_PROMPTS] || AGENT_PROMPTS.engineer_autonomous}
 
 You are working on: ${task}`;
@@ -179,6 +402,8 @@ You are working on: ${task}`;
 
   let toolUses = 0;
   let continueLoop = true;
+  let hasCheckedCode = false;
+  let needsApproval = false;
 
   while (continueLoop && toolUses < 20) {
     const response = await anthropic.messages.create({
@@ -196,6 +421,7 @@ You are working on: ${task}`;
       return {
         output: textContent && textContent.type === 'text' ? textContent.text : '',
         tool_uses: toolUses,
+        needsApproval,
       };
     }
 
@@ -208,7 +434,21 @@ You are working on: ${task}`;
           toolUses++;
           console.log(`🔧 ${agent.name} using tool: ${content.name}`);
 
-          const result = await executeTool(content.name, content.input);
+          // Track if agent has checked code
+          if (content.name === 'read_file' || content.name === 'list_files') {
+            hasCheckedCode = true;
+          }
+
+          const result = await executeTool(content.name, content.input, {
+            mode: context.mode,
+            projectId: context.projectId,
+            agentId: agent.id,
+            hasCheckedCode,
+          });
+
+          if (result.needsApproval) {
+            needsApproval = true;
+          }
 
           toolResults.push({
             role: 'user',
@@ -239,6 +479,7 @@ You are working on: ${task}`;
   return {
     output: 'Agent completed work',
     tool_uses: toolUses,
+    needsApproval,
   };
 }
 
@@ -248,14 +489,17 @@ You are working on: ${task}`;
 export async function runAutonomous(
   projectId: number,
   projectTitle: string,
-  projectDescription: string
+  projectDescription: string,
+  mode: 'manual' | 'autonomous' = 'manual' // Default to manual (safer)
 ): Promise<AutonomousResult> {
   try {
-    console.log('🚀 Starting autonomous mode for project', projectId);
+    console.log(`🚀 Starting ${mode} mode for project`, projectId);
 
     // Get agents
     const agentsResult = await sql`SELECT * FROM agents ORDER BY id`;
     const agents = agentsResult.rows as Agent[];
+
+    const context = { mode, projectId };
 
     // Create branch
     const sanitizedTitle = projectTitle
@@ -282,7 +526,8 @@ export async function runAutonomous(
       console.log('👔 CEO planning...');
       const ceoResult = await callAutonomousAgent(
         ceo,
-        `Plan this project: ${projectDescription}\n\nBreak it down into clear tasks for the Designer, Frontend Engineer, and Backend Engineer.`
+        `Plan this project: ${projectDescription}\n\nBreak it down into clear tasks for the Designer, Frontend Engineer, and Backend Engineer.`,
+        context
       );
       agentOutputs.push({ agent: 'CEO', summary: ceoResult.output });
       console.log(`✅ CEO completed with ${ceoResult.tool_uses} tool uses`);
@@ -294,7 +539,8 @@ export async function runAutonomous(
       console.log('🎨 Designer working...');
       const designerResult = await callAutonomousAgent(
         designer,
-        `Design and implement the UI for: ${projectDescription}\n\nCreate the necessary component files with styling.`
+        `Design and implement the UI for: ${projectDescription}\n\nCreate the necessary component files with styling.`,
+        context
       );
       agentOutputs.push({ agent: 'Designer', summary: designerResult.output });
       console.log(
@@ -308,7 +554,8 @@ export async function runAutonomous(
       console.log('💻 Frontend Engineer coding...');
       const frontendResult = await callAutonomousAgent(
         frontendEngineer,
-        `Implement the frontend for: ${projectDescription}\n\nWrite the React components, client-side logic, and interactions.`
+        `Implement the frontend for: ${projectDescription}\n\nWrite the React components, client-side logic, and interactions.`,
+        context
       );
       agentOutputs.push({ agent: 'Frontend Engineer', summary: frontendResult.output });
       console.log(
@@ -322,7 +569,8 @@ export async function runAutonomous(
       console.log('⚙️ Backend Engineer coding...');
       const backendResult = await callAutonomousAgent(
         backendEngineer,
-        `Implement the backend for: ${projectDescription}\n\nWrite the API routes, database queries, and server-side logic.`
+        `Implement the backend for: ${projectDescription}\n\nWrite the API routes, database queries, and server-side logic.`,
+        context
       );
       agentOutputs.push({ agent: 'Backend Engineer', summary: backendResult.output });
       console.log(
@@ -343,6 +591,50 @@ export async function runAutonomous(
 
     console.log(`📝 Modified ${modifiedFiles.length} files`);
 
+    // In manual mode, create approval and stop here
+    if (mode === 'manual') {
+      console.log('⏸️  Manual mode: Creating approval for file changes and git operations');
+
+      // Read file contents for approval
+      const fileChanges = await Promise.all(
+        modifiedFiles.map(async (filePath) => {
+          const fileResult = await readFile(filePath);
+          return {
+            path: filePath,
+            content: fileResult.success ? fileResult.content : '',
+            action: 'modified',
+          };
+        })
+      );
+
+      const commitMessage = `Implement ${projectTitle}
+
+${projectDescription}
+
+Created by: ${agentOutputs.map((a) => a.agent).join(', ')}`;
+
+      // Create approval
+      const approvalId = await createApproval({
+        project_id: projectId,
+        agent_id: ceo?.id || agents[0].id,
+        approval_type: 'file_changes_and_git',
+        file_changes: fileChanges,
+        git_branch: branchName!,
+        commit_message: commitMessage,
+      });
+
+      return {
+        success: true,
+        needsApproval: true,
+        approvalType: 'file_changes_and_git',
+        approvalId: approvalId || undefined,
+        changes: modifiedFiles,
+        agent_outputs: agentOutputs,
+        pendingChanges: fileChanges,
+      };
+    }
+
+    // Autonomous mode: continue with git operations
     // Stage changes
     await stageFiles(modifiedFiles);
 

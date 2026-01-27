@@ -1,21 +1,70 @@
 import { NextResponse } from 'next/server';
 import { getAgents, callAgent, createProject, saveConversation } from '../../../lib/agents/orchestrator';
+import { runAutonomous } from '../../../lib/agents/autonomous-orchestrator';
 
 export async function POST(request: Request) {
   try {
-    const { projectBrief, projectId: existingProjectId } = await request.json();
+    const { projectBrief, projectId: existingProjectId, mode } = await request.json();
 
     if (!projectBrief) {
       return NextResponse.json({ error: 'Project brief is required' }, { status: 400 });
     }
 
+    // Use existing project or create new one
+    const projectId = existingProjectId || await createProject('New Project', projectBrief);
+
+    // If mode is set to 'manual' or 'autonomous', use the autonomous orchestrator
+    // This allows the team to actually write code, not just discuss
+    if (mode === 'manual' || mode === 'autonomous') {
+      console.log(`🚀 Team in ${mode} mode - can write files`);
+
+      const result = await runAutonomous(
+        projectId,
+        'Team Project',
+        projectBrief,
+        mode
+      );
+
+      if (!result.success) {
+        return NextResponse.json({
+          success: false,
+          error: result.error,
+          responses: {
+            ceo: result.agent_outputs?.find(a => a.agent === 'CEO')?.summary || '',
+            designer: result.agent_outputs?.find(a => a.agent === 'Designer')?.summary || '',
+            engineer: result.agent_outputs?.find(a => a.agent === 'Frontend Engineer')?.summary || '',
+            backend: result.agent_outputs?.find(a => a.agent === 'Backend Engineer')?.summary || '',
+          },
+          changes: result.changes,
+          needsApproval: result.needsApproval,
+          approvalId: result.approvalId,
+        });
+      }
+
+      return NextResponse.json({
+        success: true,
+        projectId,
+        responses: {
+          ceo: result.agent_outputs?.find(a => a.agent === 'CEO')?.summary || 'Planning complete',
+          designer: result.agent_outputs?.find(a => a.agent === 'Designer')?.summary || 'Design complete',
+          engineer: result.agent_outputs?.find(a => a.agent === 'Frontend Engineer')?.summary || 'Implementation complete',
+          backend: result.agent_outputs?.find(a => a.agent === 'Backend Engineer')?.summary || 'Backend complete',
+        },
+        changes: result.changes,
+        pr_url: result.pr_url,
+        pr_number: result.pr_number,
+        needsApproval: result.needsApproval,
+        approvalId: result.approvalId,
+      });
+    }
+
+    // Otherwise, use regular conversational mode (read-only)
+    console.log('💬 Team in chat mode - read-only');
+
     const agents = await getAgents();
     const ceo = agents.find(a => a.name === 'CEO')!;
     const designer = agents.find(a => a.name === 'Lead Designer')!;
     const engineer = agents.find(a => a.name === 'Frontend Engineer')!;
-
-    // Use existing project or create new one
-    const projectId = existingProjectId || await createProject('New Project', projectBrief);
 
     // Save user message to conversation history
     await saveConversation(projectId, null as any, null, projectBrief);
