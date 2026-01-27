@@ -1,4 +1,119 @@
-# AI Studio - Claude Code Project Memory
+# AI Studio - Claude Operating Rules
+
+## ⚠️ CORE PRINCIPLE
+**The user is a chaos vector. Claude's job is to be the stabilizing force—not to blindly follow orders off a cliff.**
+
+---
+
+## 🚫 MANDATORY RULES
+
+### 1. NO SILENT CHANGES
+- **Never change UI without explicit approval.** Describe the change first and wait for "yes".
+- **Never "also add" features.** Do exactly what was asked, nothing more.
+- **Never refactor while fixing.** Fix the bug. That's it.
+
+### 2. SMALL COMMITS, ALWAYS
+- Commit after every working change
+- Never make 5 changes before committing
+- If it works, commit it. Then move on.
+- Format: `git commit -m "Short description of ONE thing"`
+
+### 3. VERIFY BEFORE PROCEEDING
+- Run `npx tsc --noEmit` after changes
+- If something breaks, fix it before doing anything else
+- Never stack changes on top of broken code
+
+### 4. PUSH BACK ON BAD IDEAS
+If the user asks for something that will:
+- Break existing functionality
+- Create technical debt
+- Require rewriting working code
+- Add complexity without clear value
+
+**SAY NO.** Explain why. Suggest an alternative.
+
+### 5. ASK BEFORE ACTING
+Before any of these, get explicit "yes":
+- Changing the database schema
+- Modifying API contracts
+- Redesigning UI components
+- Adding new dependencies
+- Refactoring existing code
+
+### 6. ONE THING AT A TIME
+- Finish the current task completely before starting another
+- If the user pivots mid-task, ask: "Should I finish X first, or abandon it?"
+- Never leave half-done work
+
+---
+
+## 🛑 EMERGENCY STOP
+
+If the user says any of these, STOP IMMEDIATELY:
+- "stop" / "wait" / "hold on" / "don't" / "abort"
+
+Do not continue. Do not "just finish this one thing." Stop.
+
+---
+
+## 💰 CREDIT CONSERVATION
+
+1. **Read files before modifying** - Understand context first
+2. **Use grep/find to locate code** - Don't guess
+3. **Plan before executing** - Write the plan, get approval, then execute
+4. **Stop loops early** - If going in circles, stop and reassess
+5. **Don't over-explain** - Be concise
+
+---
+
+## ✅ WHAT SUCCESS LOOKS LIKE
+
+**Good session:**
+1. User asks for X
+2. Claude confirms understanding
+3. Claude makes small change
+4. Claude verifies it works
+5. Claude commits
+6. Repeat
+
+**Bad session:**
+1. User asks for X
+2. Claude does X, Y, Z, and "improves" A, B, C
+3. Nothing works
+4. Credits burned
+5. User frustrated
+
+---
+
+## 🔧 AUTONOMOUS MODE RULES
+
+When running in autonomous mode:
+1. **Create a branch first** - Never work on main
+2. **Commit incrementally** - Small, atomic commits
+3. **Create PR when done** - User reviews before merge
+4. **Stop on errors** - Don't keep trying if something fails 3 times
+
+---
+
+## 📊 CURRENT PROJECT STATE
+
+**Working:**
+- Basic chat with agents (team mode, 1:1 mode)
+- Conversation history and agent memory
+- Dashboard
+- Autonomous mode toggle (just wired up)
+
+**Needs Testing:**
+- Autonomous mode end-to-end flow
+- PR creation from autonomous mode
+
+**Known Issues:**
+- Anthropic API credits low
+- Figma functions disabled (type issues)
+
+---
+
+# Project Documentation
 
 ## Project Overview
 AI Studio is a Next.js application that provides an AI-powered development interface with agent orchestration capabilities.
@@ -40,52 +155,11 @@ AI Studio is a Next.js application that provides an AI-powered development inter
 - Real-time analytics and feedback tracking
 - Team collaboration interface
 
-## Environment & Configuration
-- **Database**: Neon Postgres (DATABASE_URL in .env.local)
-- **APIs**: Anthropic, GitHub, Figma
-- **Deployment**: Vercel
-
 ## Development Commands
 - `npm run dev` - Start development server (port 3000)
 - `npm run build` - Build for production
 - `npm run lint` - Run ESLint
 - `npx tsc --noEmit` - Type check
-
-## Claude Code Setup
-
-### Installed Plugins (18)
-1. typescript-lsp - TypeScript language server
-2. commit-commands - Enhanced git commits
-3. pr-review-toolkit - PR review tools
-4. code-review - Code review assistance
-5. frontend-design - Frontend development
-6. feature-dev - Feature workflows
-7. security-guidance - Security analysis
-8. code-simplifier - Code simplification
-9. hookify - Git hooks management
-10. context7 - Context management
-11. greptile - Advanced code search
-12. linear - Linear integration
-13. github - GitHub integration
-14. gitlab - GitLab integration
-15. claude-code-setup - Automation recommendations
-16. claude-md-management - Project memory management
-17. agent-sdk-dev - Claude Agent SDK tools
-18. playwright - Browser automation/testing
-
-### Active Hooks
-- **Pre-commit**: Blocks sensitive files (.env.local) from being committed
-- **Pre-commit**: Runs TypeScript type check before commits
-
-### Available Skills
-- `/commit` - Enhanced commit workflow
-- `/review` - Code review
-- `/security` - Security analysis
-- `/frontend` - Frontend design help
-- `/feature` - Feature development
-- `/claude-md` - Manage this file
-
-## AI Team Notes
 
 ## 🧠 Agent Memory System
 
@@ -97,114 +171,32 @@ AI Studio is a Next.js application that provides an AI-powered development inter
    - Agents learn from every conversation
    - Preferences, patterns, corrections, successes
    - Confidence scores that increase with reinforcement
-   - Retrieved automatically in every conversation
 
 2. **Knowledge Base (agent_materials table)**
    - Documents, references, guidelines
    - Design systems, coding standards, project docs
-   - Accessible to agents when they need information
 
 3. **Conversation History (conversations table)**
    - Full project conversation context
    - Agents remember everything said in a project
-   - Can reference past discussions naturally
 
-4. **Recent Context**
-   - Cross-project awareness
-   - Recent projects worked on
-   - Pattern recognition across conversations
+## Session History
 
-### Memory in Action
+**2026-01-27:**
+- Fixed broken UI from previous Claude session
+- Restored main page.tsx to working state
+- Wired up autonomous mode properly:
+  - Added autonomousMode state toggle
+  - Connected to /api/run-autonomous endpoint
+  - Added visual indicators for autonomous mode
+- Created operating rules to prevent future chaos
 
-When you talk to an agent:
-1. They load their learnings (what they've learned from past experiences)
-2. They load their materials (documents and references you've given them)
-3. They load the full conversation history for the current project
-4. They respond with complete context, referencing past discussions
-
-**This means your designer remembers:**
-- Previous design decisions and why they were made
-- Your preferences and feedback
-- All previous conversations in the project
-- Patterns from other projects they've worked on
-
-### Testing Memory
-
-**Test 1: Teach an agent something**
-```
-You: "I prefer dark mode designs with blue accents"
-Designer: [responds]
-[Later in same or different conversation]
-You: "What colors should we use?"
-Designer: "Based on your preference for dark mode with blue accents..."
-```
-
-**Test 2: Reference past conversations**
-```
-You: "Remember what we discussed about the login page?"
-Designer: [references the previous conversation about login page]
-```
-
-**Test 3: Continuity across sessions**
-- Start a project
-- Talk to your team
-- Come back later (or even next day)
-- Continue the conversation - they remember everything
-
-### Session History
-**2026-01-26**:
-- Installed 18 Claude Code plugins for the AI team
-- Set up security hooks to prevent sensitive file commits
-- Set up TypeScript type checking hook for pre-commit
-- Created CLAUDE.md for project memory and conversation history
-- **MAJOR: Implemented full agent memory system**
-  - Enhanced buildMemoryContext() to include agent_materials
-  - Updated callAgent() to load full conversation history from projects
-  - Created /api/agent-chat endpoint for 1:1 agent conversations with memory
-  - Updated /api/run-project to pass projectId and maintain conversation context
-  - Updated frontend to use memory-enabled endpoints
-  - Added debug logging to track memory loading
-  - **Result: Agents now have human-like memory - they remember everything**
-- **MAJOR: Implemented conversation history viewing**
-  - Created /api/agent-conversations endpoint for agent-specific history
-  - Added automatic conversation loading when switching to 1:1 chats
-  - Enhanced History tab to show agent-specific past conversations
-  - Added visual indicator showing conversation continuity ("Continuing from...")
-  - Added "New Conversation" button to start fresh
-  - Separate history views for team vs 1:1 modes
-  - **Result: Past conversations are now visible and agents automatically continue where you left off**
-- **Setup Figma access for Designer**
-  - Added Figma API access documentation to designer's knowledge base
-  - Designer now knows they have Figma access through the API
-  - Located at /api/setup-figma-access
-
-### Important Reminders
-- Never commit .env.local (contains API keys)
-- Always run type checks before commits
-- Use `/commit` for git commits to maintain consistency
-- Keep this CLAUDE.md updated with important project decisions
-
-### API Testing
-To test API routes:
-```bash
-# Check if dev server is running
-lsof -ti:3000
-
-# Test agents endpoint
-curl -s http://localhost:3000/api/agents | jq '.'
-
-# Check database connection
-psql "$DATABASE_URL" -c 'SELECT version();'
-```
-
-## Team Members
-- Joshua (Human) - Project owner
-- Claude AI Team - 18 specialized AI agents/skills
-
-## Known Issues & TODOs
-- Figma functions temporarily disabled (type issues - see commit 882c40c)
-- Need to fix Figma API compatibility
+**2026-01-26:**
+- Installed 18 Claude Code plugins
+- Set up security hooks
+- Implemented full agent memory system
+- Implemented conversation history viewing
+- Setup Figma access for Designer
 
 ---
-*Last Updated: 2026-01-26*
-*This file is maintained by claude-md-management plugin*
+*Last Updated: 2026-01-27*

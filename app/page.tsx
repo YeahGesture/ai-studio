@@ -40,6 +40,12 @@ export default function Home() {
   const [sheetView, setSheetView] = useState<'conversations' | 'history'>('conversations');
   const [conversationLoaded, setConversationLoaded] = useState(false);
   const [currentAgentProjects, setCurrentAgentProjects] = useState<HistoryProject[]>([]);
+  const [autonomousMode, setAutonomousMode] = useState(false);
+  const [autonomousResult, setAutonomousResult] = useState<{
+    pr_url?: string;
+    changes?: string[];
+    agent_outputs?: { agent: string; summary: string }[];
+  } | null>(null);
 
   // Mock agents data with status
   const agents = [
@@ -91,6 +97,46 @@ export default function Home() {
     setLoading(true);
 
     try {
+      // AUTONOMOUS MODE: Agents actually write code and create PRs
+      if (autonomousMode && chatMode === 'team') {
+        const res = await fetch('/api/run-autonomous', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: message.substring(0, 50),
+            description: message,
+          }),
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          setAutonomousResult({
+            pr_url: data.pr_url,
+            changes: data.changes,
+            agent_outputs: data.agent_outputs,
+          });
+
+          // Add success message
+          setMessages(prev => [...prev, {
+            id: Date.now(),
+            sender: 'ceo',
+            content: `✅ **Autonomous work complete!**\n\n**PR Created:** [${data.pr_url}](${data.pr_url})\n\n**Files Changed:**\n${data.changes?.map((f: string) => `- ${f}`).join('\n') || 'None'}\n\n${data.agent_outputs?.map((o: any) => `**${o.agent}:** ${o.summary}`).join('\n\n') || ''}`,
+            timestamp: new Date()
+          }]);
+        } else {
+          setMessages(prev => [...prev, {
+            id: Date.now(),
+            sender: 'ceo',
+            content: `❌ **Autonomous mode failed:** ${data.error}\n\n${data.agent_outputs?.map((o: any) => `**${o.agent}:** ${o.summary}`).join('\n\n') || ''}`,
+            timestamp: new Date()
+          }]);
+        }
+
+        setLoading(false);
+        return;
+      }
+
       // Use different endpoints based on chat mode
       if (chatMode === 'team') {
         // Team mode: all agents respond with full memory
@@ -318,6 +364,20 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Autonomous Mode Toggle - Only for Team */}
+            {chatMode === 'team' && (
+              <button
+                onClick={() => setAutonomousMode(!autonomousMode)}
+                className={`px-3 py-1.5 rounded text-sm font-medium transition-all ${
+                  autonomousMode
+                    ? 'bg-[#FF6B00] text-white border border-[#FF6B00]'
+                    : 'bg-[#2A2A2A] text-[#808080] border border-[#3A3A3A] hover:border-[#FF6B00] hover:text-[#FF6B00]'
+                }`}
+              >
+                ⚡ {autonomousMode ? 'AUTONOMOUS ON' : 'Autonomous'}
+              </button>
+            )}
+
             {/* Dashboard Link */}
             <a
               href="/dashboard"
@@ -385,13 +445,36 @@ export default function Home() {
           </div>
         )}
 
+        {/* Autonomous Mode Banner */}
+        {autonomousMode && chatMode === 'team' && (
+          <div className="bg-[#FF6B00]/10 border border-[#FF6B00]/30 rounded-lg p-3 mb-4">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">⚡</span>
+              <div>
+                <h3 className="text-[#FF6B00] font-bold text-sm">AUTONOMOUS MODE</h3>
+                <p className="text-[#808080] text-xs">
+                  Agents will write actual code, commit to git, and create a PR. No endless chat—just results.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {filteredMessages.length === 0 ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center text-[#808080] max-w-xs">
-              <div className="text-4xl mb-3">💬</div>
-              <p className="text-sm">Start a conversation with your {chatMode === 'team' ? 'team' : 'agent'}</p>
+              <div className="text-4xl mb-3">{autonomousMode ? '⚡' : '💬'}</div>
+              <p className="text-sm">
+                {autonomousMode
+                  ? 'Describe what you want built. Agents will code it and create a PR.'
+                  : `Start a conversation with your ${chatMode === 'team' ? 'team' : 'agent'}`
+                }
+              </p>
               <p className="text-xs mt-2 text-[#606060]">
-                {chatMode !== 'team' && 'They remember everything from past conversations'}
+                {autonomousMode
+                  ? 'One request → real code → PR for review'
+                  : chatMode !== 'team' && 'They remember everything from past conversations'
+                }
               </p>
             </div>
           </div>
@@ -482,7 +565,7 @@ export default function Home() {
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder={`Message ${chatMode === 'team' ? 'team' : getAgentInfo(chatMode)?.name}...`}
+              placeholder={autonomousMode ? 'Describe what you want built...' : `Message ${chatMode === 'team' ? 'team' : getAgentInfo(chatMode)?.name}...`}
               className="w-full bg-transparent resize-none outline-none text-[#E0E0E0] placeholder-[#808080] max-h-[100px]"
               rows={1}
               disabled={loading}
