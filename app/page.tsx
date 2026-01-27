@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { MessageContent } from '@/components/MessageContent';
+import { ModeToggle } from '@/components/ModeToggle';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface AgentResponse {
@@ -40,6 +41,7 @@ export default function Home() {
   const [sheetView, setSheetView] = useState<'conversations' | 'history'>('conversations');
   const [conversationLoaded, setConversationLoaded] = useState(false);
   const [currentAgentProjects, setCurrentAgentProjects] = useState<HistoryProject[]>([]);
+  const [operationMode, setOperationMode] = useState<'manual' | 'autonomous'>('manual');
 
   // Mock agents data with status
   const agents = [
@@ -99,7 +101,8 @@ export default function Home() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             projectBrief: message,
-            projectId: projectId // Pass existing projectId to continue conversation
+            projectId: projectId, // Pass existing projectId to continue conversation
+            mode: operationMode // Pass operation mode to enable execution
           }),
         });
 
@@ -108,6 +111,19 @@ export default function Home() {
         if (data.success) {
           const responses = data.responses;
           setProjectId(data.projectId);
+
+          // Check if team executed changes
+          if (data.needsApproval) {
+            alert(`✅ Team has prepared changes!\n\nReview at: /approvals/${data.approvalId}\n\nFiles changed: ${data.changes?.length || 0}`);
+          } else if (data.pr_url) {
+            alert(`🎉 Team completed the work!\n\nPR created: ${data.pr_url}\n\nFiles changed: ${data.changes?.length || 0}`);
+          } else if (operationMode === 'manual' || operationMode === 'autonomous') {
+            console.log('💬 Team in execution mode');
+          } else {
+            console.log('💬 Team responses received (read-only chat mode)');
+            console.log('ℹ️ Agents can read files and suggest changes, but cannot write files');
+            console.log('💡 Select Manual or Autonomous mode to let agents actually build things');
+          }
 
           // Add all agent responses
           const newMessages: Message[] = [];
@@ -473,6 +489,25 @@ export default function Home() {
           </motion.div>
         )}
       </div>
+
+      {/* Mode Toggle - Always show in team mode */}
+      {chatMode === 'team' && (
+        <div className="flex-shrink-0 px-4 pb-4">
+          <div className="space-y-2">
+            <ModeToggle
+              value={operationMode}
+              onChange={setOperationMode}
+              disabled={loading}
+            />
+            {messages.length > 0 && (
+              <p className="text-xs text-[#808080] text-center">
+                Current mode: <span className="text-[#00FF41]">{operationMode === 'manual' ? '🎯 Manual' : '🚀 Autonomous'}</span>
+                {operationMode === 'manual' ? ' (requires approval)' : ' (fully automated)'}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Smart Input Zone - Fixed at Bottom */}
       <div className="flex-shrink-0 bg-[#1A1A1A] border-t border-[#2A2A2A] p-4 safe-area-bottom">

@@ -32,6 +32,8 @@ interface AutonomousResult {
   changes?: string[];
   error?: string;
   agent_outputs?: { agent: string; summary: string }[];
+  needsApproval?: boolean;
+  approvalId?: string;
 }
 
 /**
@@ -248,7 +250,8 @@ You are working on: ${task}`;
 export async function runAutonomous(
   projectId: number,
   projectTitle: string,
-  projectDescription: string
+  projectDescription: string,
+  mode: 'manual' | 'autonomous' = 'autonomous'
 ): Promise<AutonomousResult> {
   try {
     console.log('🚀 Starting autonomous mode for project', projectId);
