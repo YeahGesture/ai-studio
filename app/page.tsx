@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { MessageContent } from '@/components/MessageContent';
+import { ModeToggle } from '@/components/ModeToggle';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface AgentResponse {
@@ -12,12 +13,12 @@ interface AgentResponse {
 
 interface Message {
   id: number;
-  sender: 'user' | 'ceo' | 'designer' | 'engineer';
+  sender: 'user' | 'ceo' | 'designer' | 'engineer' | 'backend' | 'cultural' | 'financial' | 'crypto' | 'data' | 'ux_researcher' | 'presenter';
   content: string;
   timestamp: Date;
 }
 
-type ChatMode = 'team' | 'ceo' | 'designer' | 'engineer';
+type ChatMode = 'team' | 'product' | 'engineering' | 'analysts' | 'ceo' | 'designer' | 'engineer' | 'backend' | 'cultural' | 'financial' | 'crypto' | 'data' | 'ux_researcher' | 'presenter';
 
 interface HistoryProject {
   id: number;
@@ -34,6 +35,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [chatMode, setChatMode] = useState<ChatMode>('team');
+  const [operationMode, setOperationMode] = useState<'manual' | 'autonomous' | null>(null);
   const [projectId, setProjectId] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [historyProjects, setHistoryProjects] = useState<HistoryProject[]>([]);
@@ -41,7 +43,7 @@ export default function Home() {
   const [conversationLoaded, setConversationLoaded] = useState(false);
   const [currentAgentProjects, setCurrentAgentProjects] = useState<HistoryProject[]>([]);
 
-  // Mock agents data with status
+  // All team members
   const agents = [
     {
       id: 'ceo' as const,
@@ -51,7 +53,8 @@ export default function Home() {
       backstory: 'Seasoned executive with 15+ years leading product companies',
       status: loading ? 'thinking' as const : 'active' as const,
       icon: '🎯',
-      color: '#0066FF'
+      color: '#0066FF',
+      team: 'product'
     },
     {
       id: 'designer' as const,
@@ -61,7 +64,8 @@ export default function Home() {
       backstory: 'Award-winning designer with agency and startup background',
       status: loading ? 'thinking' as const : 'active' as const,
       icon: '🎨',
-      color: '#FF6B00'
+      color: '#FF6B00',
+      team: 'product'
     },
     {
       id: 'engineer' as const,
@@ -71,9 +75,95 @@ export default function Home() {
       backstory: 'Full-stack specialist who loves the frontend',
       status: loading ? 'thinking' as const : 'active' as const,
       icon: '💻',
-      color: '#00CC66'
+      color: '#00CC66',
+      team: 'engineering'
+    },
+    {
+      id: 'backend' as const,
+      name: 'Backend Engineer',
+      role: 'Senior Backend Developer',
+      expertise: 'API design, databases, server architecture',
+      backstory: 'Systems architect with deep backend expertise',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '⚙️',
+      color: '#9966FF',
+      team: 'engineering'
+    },
+    {
+      id: 'cultural' as const,
+      name: 'Cultural Analyst',
+      role: 'Cultural Trends Researcher',
+      expertise: 'Social movements, cultural trends, zeitgeist',
+      backstory: 'Anthropologist studying modern culture',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '🌍',
+      color: '#FF1493',
+      team: 'analysts'
+    },
+    {
+      id: 'financial' as const,
+      name: 'Financial Analyst',
+      role: 'Market & Business Analyst',
+      expertise: 'Market analysis, financial modeling, business strategy',
+      backstory: 'Former investment banker turned startup advisor',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '💰',
+      color: '#FFD700',
+      team: 'analysts'
+    },
+    {
+      id: 'crypto' as const,
+      name: 'Crypto Analyst',
+      role: 'Web3 & Blockchain Researcher',
+      expertise: 'Cryptocurrency, DeFi, blockchain technology',
+      backstory: 'Early Bitcoin adopter and Web3 researcher',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '₿',
+      color: '#F7931A',
+      team: 'analysts'
+    },
+    {
+      id: 'data' as const,
+      name: 'Data Analyst',
+      role: 'Quantitative Researcher',
+      expertise: 'Data analysis, statistics, pattern recognition',
+      backstory: 'Data scientist with ML background',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '📊',
+      color: '#00CED1',
+      team: 'analysts'
+    },
+    {
+      id: 'ux_researcher' as const,
+      name: 'Design Researcher',
+      role: 'User Experience Researcher',
+      expertise: 'User research, usability testing, behavioral analysis',
+      backstory: 'UX researcher focused on human-centered design',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '🔍',
+      color: '#FF69B4',
+      team: 'product'
+    },
+    {
+      id: 'presenter' as const,
+      name: 'Presentation Designer',
+      role: 'Visual Communication Specialist',
+      expertise: 'Slide decks, visual storytelling, presentations',
+      backstory: 'Former TEDx designer, pitch deck specialist',
+      status: loading ? 'thinking' as const : 'active' as const,
+      icon: '📊',
+      color: '#8A2BE2',
+      team: 'product'
     }
   ];
+
+  // Team groupings
+  const teamGroups = {
+    all: { name: 'Full Team', icon: '👥', members: agents.map(a => a.id) },
+    product: { name: 'Product Team', icon: '🎨', members: agents.filter(a => a.team === 'product').map(a => a.id) },
+    engineering: { name: 'Engineering', icon: '⚡', members: agents.filter(a => a.team === 'engineering').map(a => a.id) },
+    analysts: { name: 'Analysts', icon: '📈', members: agents.filter(a => a.team === 'analysts').map(a => a.id) }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,14 +182,26 @@ export default function Home() {
 
     try {
       // Use different endpoints based on chat mode
-      if (chatMode === 'team') {
-        // Team mode: all agents respond with full memory
-        const res = await fetch('/api/run-project', {
+      const isTeamMode = ['team', 'product', 'engineering', 'analysts'].includes(chatMode);
+
+      if (isTeamMode) {
+        // Team mode with smart routing
+        // Use run-team API if operationMode is selected (can write files)
+        // Otherwise use run-project (read-only chat)
+        const endpoint = operationMode ? '/api/run-team' : '/api/run-project';
+
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            projectBrief: message,
-            projectId: projectId // Pass existing projectId to continue conversation
+            projectBrief: userMessage.content,
+            projectId: projectId,
+            mode: operationMode,
+            // Pass specific agents for team groups
+            agents: chatMode === 'team' ? undefined : teamGroups[chatMode as keyof typeof teamGroups]?.members.map(id => {
+              const agent = agents.find(a => a.id === id);
+              return agent?.name;
+            }).filter(Boolean)
           }),
         });
 
@@ -109,37 +211,42 @@ export default function Home() {
           const responses = data.responses;
           setProjectId(data.projectId);
 
-          // Add all agent responses
+          // Add all agent responses (all 10 possible agents)
           const newMessages: Message[] = [];
           const baseTimestamp = Date.now();
+          let msgIndex = 1;
 
-          if (responses.ceo) {
-            newMessages.push({
-              id: baseTimestamp + 1,
-              sender: 'ceo',
-              content: responses.ceo,
-              timestamp: new Date()
-            });
-          }
-          if (responses.designer) {
-            newMessages.push({
-              id: baseTimestamp + 2,
-              sender: 'designer',
-              content: responses.designer,
-              timestamp: new Date()
-            });
-          }
-          if (responses.engineer) {
-            newMessages.push({
-              id: baseTimestamp + 3,
-              sender: 'engineer',
-              content: responses.engineer,
-              timestamp: new Date()
-            });
+          const agentMapping = [
+            { key: 'ceo', sender: 'ceo' as const },
+            { key: 'designer', sender: 'designer' as const },
+            { key: 'engineer', sender: 'engineer' as const },
+            { key: 'backend', sender: 'backend' as const },
+            { key: 'cultural', sender: 'cultural' as const },
+            { key: 'financial', sender: 'financial' as const },
+            { key: 'crypto', sender: 'crypto' as const },
+            { key: 'data', sender: 'data' as const },
+            { key: 'ux_researcher', sender: 'ux_researcher' as const },
+            { key: 'presenter', sender: 'presenter' as const },
+          ];
+
+          for (const { key, sender } of agentMapping) {
+            if (responses[key]) {
+              newMessages.push({
+                id: baseTimestamp + msgIndex++,
+                sender: sender,
+                content: responses[key],
+                timestamp: new Date()
+              });
+            }
           }
 
           if (newMessages.length > 0) {
             setMessages(prev => [...prev, ...newMessages]);
+          }
+
+          // Show selected agents info if using smart routing
+          if (data.selectedAgents && data.selectedAgents.length > 0) {
+            console.log('🎯 Smart routing used:', data.selectedAgents.join(', '));
           }
         } else {
           alert('Error: ' + data.error);
@@ -183,9 +290,14 @@ export default function Home() {
         const data = await res.json();
 
         if (data.success) {
+          // Ensure sender is a valid agent ID (not a team mode)
+          const validSender = ['ceo', 'designer', 'engineer', 'backend', 'cultural', 'financial', 'crypto', 'data', 'ux_researcher', 'presenter'].includes(chatMode)
+            ? chatMode as Message['sender']
+            : 'ceo' as Message['sender'];
+
           setMessages(prev => [...prev, {
             id: Date.now(),
-            sender: chatMode,
+            sender: validSender,
             content: data.response,
             timestamp: new Date()
           }]);
@@ -301,7 +413,15 @@ export default function Home() {
                 <span className="text-2xl">👥</span>
                 <div>
                   <h2 className="text-base font-bold text-[#E0E0E0]">Team Meeting</h2>
-                  <p className="text-xs text-[#808080]">CEO × Designer × Engineer</p>
+                  <p className="text-xs text-[#808080]">All agents collaborate</p>
+                </div>
+              </>
+            ) : ['product', 'engineering', 'analysts'].includes(chatMode) ? (
+              <>
+                <span className="text-2xl">{teamGroups[chatMode as keyof typeof teamGroups]?.icon}</span>
+                <div>
+                  <h2 className="text-base font-bold text-[#E0E0E0]">{teamGroups[chatMode as keyof typeof teamGroups]?.name}</h2>
+                  <p className="text-xs text-[#808080]">{teamGroups[chatMode as keyof typeof teamGroups]?.members.length} members</p>
                 </div>
               </>
             ) : (
@@ -333,6 +453,7 @@ export default function Home() {
                   setMessages([]);
                   setProjectId(null);
                   setConversationLoaded(false);
+                  setOperationMode(null); // Reset mode for new conversation
                 }}
                 className="px-3 py-1.5 bg-[#2A2A2A] border border-[#3A3A3A] rounded text-sm text-[#E0E0E0] hover:bg-[#3A3A3A] transition-colors"
                 title="Start new conversation"
@@ -476,6 +597,13 @@ export default function Home() {
 
       {/* Smart Input Zone - Fixed at Bottom */}
       <div className="flex-shrink-0 bg-[#1A1A1A] border-t border-[#2A2A2A] p-4 safe-area-bottom">
+        {/* Mode Toggle - Show for team modes when no mode selected */}
+        {['team', 'product', 'engineering', 'analysts'].includes(chatMode) && !operationMode && (
+          <div className="mb-4">
+            <ModeToggle value={operationMode} onChange={(mode) => setOperationMode(mode)} />
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="flex items-end gap-2">
           {/* Input Field */}
           <div className="flex-1 bg-[#0A0A0A] rounded-3xl px-4 py-2 min-h-[44px] flex items-center border border-[#2A2A2A] focus-within:border-[#00FF41] transition-colors">
@@ -612,7 +740,44 @@ export default function Home() {
                   )}
                 </motion.button>
 
+                {/* Team Groups */}
+                <div className="px-6 py-2 bg-[#0A0A0A]">
+                  <h4 className="text-xs font-semibold text-[#808080] uppercase">Team Groups</h4>
+                </div>
+
+                {Object.entries(teamGroups)
+                  .filter(([key]) => key !== 'all') // Skip 'all' as we already have Team Meeting
+                  .map(([key, group]) => (
+                    <motion.button
+                      key={key}
+                      onClick={() => {
+                        handleChatModeChange(key as ChatMode);
+                        setSheetOpen(false);
+                      }}
+                      whileTap={{ scale: 0.98 }}
+                      className={`w-full px-6 py-4 flex items-center gap-4 border-b border-[#2A2A2A] ${
+                        chatMode === key ? 'bg-[#00FF41]/10' : 'hover:bg-[#0A0A0A]'
+                      }`}
+                    >
+                      <div className="w-12 h-12 bg-[#0A0A0A] border-2 border-[#3A3A3A] rounded-full flex items-center justify-center text-2xl">
+                        {group.icon}
+                      </div>
+                      <div className="flex-1 text-left">
+                        <h3 className="font-semibold text-[#E0E0E0]">{group.name}</h3>
+                        <p className="text-sm text-[#808080]">{group.members.length} members</p>
+                      </div>
+                      {chatMode === key && (
+                        <div className="w-2 h-2 bg-[#00FF41] rounded-full" />
+                      )}
+                    </motion.button>
+                  ))
+                }
+
                 {/* Individual Agents */}
+                <div className="px-6 py-2 bg-[#0A0A0A]">
+                  <h4 className="text-xs font-semibold text-[#808080] uppercase">1:1 Chats</h4>
+                </div>
+
                 {agents.map((agent) => (
                   <motion.button
                     key={agent.id}
