@@ -137,18 +137,18 @@ Keep it concise and actionable. The team will execute based on your plan.`,
 **AUTONOMOUS MODE**: You have access to file operations and can create/modify code.
 
 **Available Tools:**
-- read_file(path): Read existing files (Vercel server)
-- write_file(path, content): Create or update files (Vercel server)
-- list_files(dir): See what exists (Vercel server)
-- local_read_file(path): Read from user's LOCAL computer
-- local_write_file(path, content): Write to user's LOCAL computer
-- local_list_files(dir): List files on user's LOCAL computer
+- local_read_file(path): Read files from the AI Studio codebase (DEFAULT - USE THIS)
+- local_write_file(path, content): Write files to AI Studio codebase (DEFAULT - USE THIS)
+- local_list_files(dir): List files in AI Studio codebase (DEFAULT - USE THIS)
+- read_file(path): Read from Vercel deployment (only for production checks)
+- write_file(path, content): Write to Vercel (only for deployment)
+- list_files(dir): List Vercel files (only for deployment)
 - web_fetch(url, purpose): Fetch design inspiration, read design systems, analyze UI patterns
 - store_memory(content, type): Remember user's design preferences and successful patterns
 - retrieve_memory(query): Recall past design decisions and user preferences
 
-**IMPORTANT: Use local_ tools when user says "on my computer", "local", "my machine", or "my codebase"**
-**NEW: Use web_fetch to research design trends, read design system docs (e.g., Tailwind, Radix UI)**
+**IMPORTANT: ALWAYS use local_* tools by default! You're modifying the actual AI Studio codebase on the user's computer.**
+**Use web_fetch to research design trends, read design system docs (e.g., Tailwind, Radix UI)**
 
 **CRITICAL WORKFLOW - FOLLOW STRICTLY:**
 1. **Explore MINIMALLY** (max 2-3 file reads) - just enough to understand the task
@@ -192,18 +192,18 @@ Write production-ready code. You're not just suggesting - you're building.`,
 **AUTONOMOUS MODE**: You have access to file operations and can create/modify code.
 
 **Available Tools:**
-- read_file(path): Read existing code (Vercel server)
-- write_file(path, content): Create or update files (Vercel server)
-- list_files(dir): See directory contents (Vercel server)
-- local_read_file(path): Read from user's LOCAL computer
-- local_write_file(path, content): Write to user's LOCAL computer
-- local_list_files(dir): List files on user's LOCAL computer
+- local_read_file(path): Read files from AI Studio codebase (DEFAULT - USE THIS)
+- local_write_file(path, content): Write files to AI Studio codebase (DEFAULT - USE THIS)
+- local_list_files(dir): List files in AI Studio codebase (DEFAULT - USE THIS)
+- read_file(path): Read from Vercel deployment (only for production checks)
+- write_file(path, content): Write to Vercel (only for deployment)
+- list_files(dir): List Vercel files (only for deployment)
 - web_fetch(url, purpose): Read documentation (React, Next.js, Tailwind), check NPM packages
 - store_memory(content, type): Remember coding patterns that worked, user's tech preferences
 - retrieve_memory(query): Recall successful implementations and patterns
 
-**IMPORTANT: Use local_ tools when user says "on my computer", "local", "my machine", or "my codebase"**
-**NEW: Use web_fetch to check official docs (nextjs.org, react.dev, tailwindcss.com) for latest APIs**
+**IMPORTANT: ALWAYS use local_* tools by default! You're modifying the actual AI Studio codebase on the user's computer.**
+**Use web_fetch to check official docs (nextjs.org, react.dev, tailwindcss.com) for latest APIs**
 
 **CRITICAL WORKFLOW - FOLLOW STRICTLY:**
 1. **Read ONLY what you need** (max 2-3 files) - understand the specific task
@@ -262,18 +262,18 @@ Write clean, production-ready code. You're building the actual product.`,
 **AUTONOMOUS MODE**: You have access to file operations and can create/modify code.
 
 **Available Tools:**
-- read_file(path): Read existing code (Vercel server)
-- write_file(path, content): Create or update files (Vercel server)
-- list_files(dir): See directory contents (Vercel server)
-- local_read_file(path): Read from user's LOCAL computer
-- local_write_file(path, content): Write to user's LOCAL computer
-- local_list_files(dir): List files on user's LOCAL computer
+- local_read_file(path): Read files from AI Studio codebase (DEFAULT - USE THIS)
+- local_write_file(path, content): Write files to AI Studio codebase (DEFAULT - USE THIS)
+- local_list_files(dir): List files in AI Studio codebase (DEFAULT - USE THIS)
+- read_file(path): Read from Vercel deployment (only for production checks)
+- write_file(path, content): Write to Vercel (only for deployment)
+- list_files(dir): List Vercel files (only for deployment)
 - web_fetch(url, purpose): Read API docs, check database drivers, research best practices
 - store_memory(content, type): Remember API patterns, database schemas that worked
 - retrieve_memory(query): Recall backend architecture decisions and optimizations
 
-**IMPORTANT: Use local_ tools when user says "on my computer", "local", "my machine", or "my codebase"**
-**NEW: Use web_fetch to check Vercel Postgres docs, API references, and backend best practices**
+**IMPORTANT: ALWAYS use local_* tools by default! You're modifying the actual AI Studio codebase on the user's computer.**
+**Use web_fetch to check Vercel Postgres docs, API references, and backend best practices**
 
 **CRITICAL WORKFLOW - FOLLOW STRICTLY:**
 1. **Read ONLY what you need** (max 2-3 files) - understand the specific task

@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { sql } from '@vercel/postgres';
 import { AGENT_PROMPTS } from './prompts';
 import { readFile, writeFile, listFiles } from '../tools/file-operations';
+import { chooseModel, getModelInfo } from './model-router';
 import {
   createBranch,
   stageFiles,
@@ -31,7 +32,7 @@ interface AutonomousResult {
   pr_number?: number;
   changes?: string[];
   error?: string;
-  agent_outputs?: { agent: string; summary: string }[];
+  agent_outputs?: { agent: string; summary: string; model?: string; tool_uses?: number }[];
   needsApproval?: boolean;
   approvalId?: string;
 }
@@ -522,7 +523,7 @@ Note: To fully enable memory retrieval, ensure agent ID is passed to executeTool
 async function callAutonomousAgent(
   agent: Agent,
   task: string
-): Promise<{ output: string; tool_uses: number }> {
+): Promise<{ output: string; tool_uses: number; model_used: string }> {
   const systemPrompt = `${AGENT_PROMPTS[`${agent.name.toLowerCase().replace(/\s+/g, '_')}_autonomous` as keyof typeof AGENT_PROMPTS] || AGENT_PROMPTS.engineer_autonomous}
 
 You are working on: ${task}`;
@@ -537,10 +538,21 @@ You are working on: ${task}`;
   let toolUses = 0;
   let continueLoop = true;
   const maxIterations = 20;
+  let errorCount = 0;
+
+  // Choose the right model based on agent and task
+  const modelChoice = chooseModel(agent.name, task, { previousErrors: errorCount });
+  const modelInfo = getModelInfo(modelChoice.tier);
+  console.log(`${modelInfo.emoji} ${agent.name} using ${modelInfo.name}: ${modelChoice.reason}`);
 
   while (continueLoop && toolUses < maxIterations) {
+    // Re-evaluate model if we've had errors
+    const currentModel = errorCount > 0
+      ? chooseModel(agent.name, task, { previousErrors: errorCount }).model
+      : modelChoice.model;
+
     const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-20250514',
+      model: currentModel,
       max_tokens: 4000,
       system: systemPrompt,
       tools: TOOLS,
@@ -554,6 +566,7 @@ You are working on: ${task}`;
       return {
         output: textContent && textContent.type === 'text' ? textContent.text : '',
         tool_uses: toolUses,
+        model_used: modelChoice.model,
       };
     }
 
@@ -596,10 +609,10 @@ You are working on: ${task}`;
 
   // Hit iteration limit
   console.warn(`⚠️ ${agent.name} hit iteration limit (${maxIterations} tool uses) without completing`);
-  const textContent = messages[messages.length - 1];
   return {
     output: 'Agent hit iteration limit - may not have completed all work',
     tool_uses: toolUses,
+    model_used: modelChoice.model,
   };
 }
 
@@ -672,8 +685,13 @@ export async function runAutonomous(
         agent,
         `USER REQUEST: "${projectDescription}"\n\nYour job: ${info.task}`
       );
-      agentOutputs.push({ agent: agentName, summary: result.output });
-      console.log(`✅ ${agentName} completed with ${result.tool_uses} tool uses`);
+      agentOutputs.push({
+        agent: agentName,
+        summary: result.output,
+        model: result.model_used,
+        tool_uses: result.tool_uses
+      });
+      console.log(`✅ ${agentName} completed with ${result.tool_uses} tool uses (${result.model_used})`);
     }
 
     // Get modified files
