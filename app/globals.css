@@ -17,7 +17,8 @@
     --terminal-green: #00FF41;
     --terminal-amber: #FFB000;
     --terminal-red: #FF0040;
-    --terminal-blue: #00D4FF;
+    --terminal-blue: #0066FF;
+    --primary-blue: #0066FF;
 
     --text-primary: #E0E0E0;
     --text-secondary: #B0B0B0;
@@ -49,7 +50,7 @@
     bottom: 0;
     background: linear-gradient(
       transparent 50%,
-      rgba(0, 255, 65, 0.03) 50%
+      rgba(0, 102, 255, 0.03) 50%
     );
     background-size: 100% 4px;
     pointer-events: none;
@@ -67,8 +68,8 @@
   }
 
   .agent-card:hover {
-    border-color: var(--terminal-green);
-    box-shadow: 0 0 20px rgba(0, 255, 65, 0.1);
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 20px rgba(0, 102, 255, 0.1);
   }
 }
 
@@ -131,7 +132,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--terminal-green);
+  background: var(--primary-blue);
 }
 
 /* Enhanced code block styling */
@@ -142,7 +143,7 @@
 .prose pre {
   background: var(--bg-primary);
   border: 1px solid var(--bg-surface-variant);
-  box-shadow: 0 0 10px rgba(0, 255, 65, 0.05);
+  box-shadow: 0 0 10px rgba(0, 102, 255, 0.05);
 }
 
 .prose pre code {
@@ -164,7 +165,7 @@
 .hljs-doctag,
 .hljs-name,
 .hljs-strong {
-  color: var(--terminal-green);
+  color: var(--primary-blue);
 }
 
 .hljs-string,
@@ -238,7 +239,7 @@
   --card-foreground: oklch(0.129 0.042 264.695);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
+  --primary: oklch(0.4 0.16 245);
   --primary-foreground: oklch(0.984 0.003 247.858);
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
@@ -272,7 +273,7 @@
   --card-foreground: oklch(0.9 0 0);
   --popover: oklch(0.1 0 0);
   --popover-foreground: oklch(0.9 0 0);
-  --primary: oklch(0.9 0.3 140);
+  --primary: oklch(0.4 0.16 245);
   --primary-foreground: oklch(0.05 0 0);
   --secondary: oklch(0.279 0.041 260.031);
   --secondary-foreground: oklch(0.984 0.003 247.858);
