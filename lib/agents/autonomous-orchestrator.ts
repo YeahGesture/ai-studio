@@ -2,6 +2,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { sql } from '@vercel/postgres';
 import { AGENT_PROMPTS } from './prompts';
 import { readFile, writeFile, listFiles } from '../tools/file-operations';
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   createBranch,
   stageFiles,
@@ -281,137 +283,65 @@ async function executeTool(
       }
 
       case 'local_read_file': {
+        // Direct fs access - no bridge server needed
         try {
-          const BRIDGE_URL = process.env.BRIDGE_URL || 'http://localhost:3001';
-          const BRIDGE_API_KEY = process.env.BRIDGE_API_KEY;
-
-          if (!BRIDGE_API_KEY) {
-            return {
-              success: false,
-              result: 'Bridge API key not configured. Set BRIDGE_API_KEY in .env.local',
-            };
-          }
-
-          const response = await fetch(`${BRIDGE_URL}/api/files/read`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-api-key': BRIDGE_API_KEY,
-            },
-            body: JSON.stringify({ path: toolInput.path }),
-          });
-
-          const data = await response.json();
-
-          if (data.success) {
-            return {
-              success: true,
-              result: `File from local computer: ${data.path}\n\nContent:\n${data.content}`,
-            };
-          } else {
-            return {
-              success: false,
-              result: `Error reading local file: ${data.error}`,
-            };
-          }
+          const fullPath = path.resolve(process.cwd(), toolInput.path);
+          const content = fs.readFileSync(fullPath, 'utf-8');
+          return {
+            success: true,
+            result: `File: ${toolInput.path}\n\nContent:\n${content}`,
+          };
         } catch (error) {
           return {
             success: false,
-            result: `Failed to connect to bridge server: ${error instanceof Error ? error.message : String(error)}`,
+            result: `Error reading file: ${error instanceof Error ? error.message : String(error)}`,
           };
         }
       }
 
       case 'local_write_file': {
+        // Direct fs access - no bridge server needed
         try {
-          const BRIDGE_URL = process.env.BRIDGE_URL || 'http://localhost:3001';
-          const BRIDGE_API_KEY = process.env.BRIDGE_API_KEY;
-
-          if (!BRIDGE_API_KEY) {
-            return {
-              success: false,
-              result: 'Bridge API key not configured. Set BRIDGE_API_KEY in .env.local',
-            };
+          const fullPath = path.resolve(process.cwd(), toolInput.path);
+          const dir = path.dirname(fullPath);
+          if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, { recursive: true });
           }
-
-          const response = await fetch(`${BRIDGE_URL}/api/files/write`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-api-key': BRIDGE_API_KEY,
-            },
-            body: JSON.stringify({
-              path: toolInput.path,
-              content: toolInput.content,
-            }),
-          });
-
-          const data = await response.json();
-
-          if (data.success) {
-            return {
-              success: true,
-              result: `✅ File written to local computer: ${data.path} (${data.size} bytes)\n\nThe file has been saved to your actual computer at /Users/joshualong/ai-studio/${data.path}`,
-            };
-          } else {
-            return {
-              success: false,
-              result: `Error writing local file: ${data.error}`,
-            };
-          }
+          fs.writeFileSync(fullPath, toolInput.content, 'utf-8');
+          const stats = fs.statSync(fullPath);
+          console.log(`✅ Wrote ${stats.size} bytes to ${toolInput.path}`);
+          return {
+            success: true,
+            result: `✅ File written: ${toolInput.path} (${stats.size} bytes)`,
+          };
         } catch (error) {
           return {
             success: false,
-            result: `Failed to connect to bridge server: ${error instanceof Error ? error.message : String(error)}`,
+            result: `Error writing file: ${error instanceof Error ? error.message : String(error)}`,
           };
         }
       }
 
       case 'local_list_files': {
+        // Direct fs access - no bridge server needed
         try {
-          const BRIDGE_URL = process.env.BRIDGE_URL || 'http://localhost:3001';
-          const BRIDGE_API_KEY = process.env.BRIDGE_API_KEY;
-
-          if (!BRIDGE_API_KEY) {
-            return {
-              success: false,
-              result: 'Bridge API key not configured. Set BRIDGE_API_KEY in .env.local',
-            };
-          }
-
-          const response = await fetch(`${BRIDGE_URL}/api/files/list`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-api-key': BRIDGE_API_KEY,
-            },
-            body: JSON.stringify({ path: toolInput.path }),
-          });
-
-          const data = await response.json();
-
-          if (data.success) {
-            const fileList = data.files
-              .map(
-                (f: any) =>
-                  `${f.type === 'directory' ? '📁' : '📄'} ${f.name} (${f.size} bytes)`
-              )
-              .join('\n');
-
-            return {
-              success: true,
-              result: `Files on local computer in ${data.path}:\n\n${fileList}`,
-            };
-          } else {
-            return {
-              success: false,
-              result: `Error listing local files: ${data.error}`,
-            };
-          }
+          const fullPath = path.resolve(process.cwd(), toolInput.path || '.');
+          const entries = fs.readdirSync(fullPath, { withFileTypes: true });
+          const fileList = entries
+            .map(entry => {
+              const entryPath = path.join(fullPath, entry.name);
+              const stats = fs.statSync(entryPath);
+              return `${entry.isDirectory() ? '📁' : '📄'} ${entry.name} (${stats.size} bytes)`;
+            })
+            .join('\n');
+          return {
+            success: true,
+            result: `Files in ${toolInput.path || '.'}:\n\n${fileList}`,
+          };
         } catch (error) {
           return {
             success: false,
-            result: `Failed to connect to bridge server: ${error instanceof Error ? error.message : String(error)}`,
+            result: `Error listing files: ${error instanceof Error ? error.message : String(error)}`,
           };
         }
       }
