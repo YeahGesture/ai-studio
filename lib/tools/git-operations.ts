@@ -45,21 +45,33 @@ export async function createBranch(
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, '-')
     .replace(/-+/g, '-')
-    .substring(0, 50);
+    .substring(0, 30); // Shorter to avoid issues
 
   const branchName = `ai-studio/project-${projectId}/${sanitized}`;
 
-  // Fetch latest changes
-  await runGitCommand('git fetch origin main');
+  // Try to fetch, but don't fail if network unavailable
+  await runGitCommand('git fetch origin main 2>/dev/null || true');
 
-  // Create and checkout branch from main
-  const result = await runGitCommand(
-    `git checkout -b ${branchName} origin/main`
+  // First try from origin/main, then fall back to local main
+  let result = await runGitCommand(
+    `git checkout -b ${branchName} origin/main 2>/dev/null`
   );
 
   if (!result.success) {
+    // Try from local main branch
+    result = await runGitCommand(
+      `git checkout -b ${branchName} main`
+    );
+  }
+
+  if (!result.success) {
     // Branch might already exist, try to check it out
-    return await runGitCommand(`git checkout ${branchName}`);
+    result = await runGitCommand(`git checkout ${branchName}`);
+  }
+
+  if (!result.success) {
+    // Last resort: just create from current HEAD
+    result = await runGitCommand(`git checkout -b ${branchName}`);
   }
 
   return result;

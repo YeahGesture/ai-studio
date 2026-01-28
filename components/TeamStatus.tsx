@@ -1,177 +1,134 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { motion } from 'framer-motion';
+import { Users, Activity, CheckCircle, AlertCircle } from 'lucide-react';
 
-interface AgentStatus {
-  id: number;
+interface Agent {
+  id: string;
   name: string;
   role: string;
-  status: 'idle' | 'thinking' | 'working' | 'complete';
-  currentTask?: string;
-  progress?: number;
+  status: 'active' | 'thinking' | 'idle';
+  icon: string;
+  color: string;
 }
 
 interface TeamStatusProps {
-  sessionId?: number;
-  onComplete?: () => void;
+  agents: Agent[];
+  loading?: boolean;
+  className?: string;
 }
 
-export default function TeamStatus({ sessionId, onComplete }: TeamStatusProps) {
-  const [agents, setAgents] = useState<AgentStatus[]>([]);
-  const [loading, setLoading] = useState(true);
+export function TeamStatus({ agents, loading = false, className = '' }: TeamStatusProps) {
+  const activeAgents = agents.filter(agent => agent.status === 'active').length;
+  const thinkingAgents = agents.filter(agent => agent.status === 'thinking').length;
+  
+  const getTeamStatus = () => {
+    if (loading || thinkingAgents > 0) return 'thinking';
+    if (activeAgents === agents.length) return 'active';
+    return 'idle';
+  };
 
-  useEffect(() => {
-    if (!sessionId) {
-      fetchDefaultStatus();
-      return;
-    }
+  const teamStatus = getTeamStatus();
 
-    // Poll for session status every 2 seconds
-    const interval = setInterval(() => {
-      fetchSessionStatus(sessionId);
-    }, 2000);
-
-    return () => clearInterval(interval);
-  }, [sessionId]);
-
-  const fetchDefaultStatus = async () => {
-    try {
-      const response = await fetch('/api/agents');
-      const data = await response.json();
-
-      if (data.success) {
-        setAgents(data.agents.map((agent: any) => ({
-          id: agent.id,
-          name: agent.name,
-          role: agent.role,
-          status: 'idle' as const,
-        })));
-      }
-      setLoading(false);
-    } catch (error) {
-      console.error('Failed to fetch agents:', error);
-      setLoading(false);
+  const statusConfig = {
+    active: {
+      icon: CheckCircle,
+      color: 'text-green-400',
+      bg: 'bg-green-400/10',
+      border: 'border-green-400/30',
+      label: 'Team Ready'
+    },
+    thinking: {
+      icon: Activity,
+      color: 'text-amber-400',
+      bg: 'bg-amber-400/10', 
+      border: 'border-amber-400/30',
+      label: 'Team Working'
+    },
+    idle: {
+      icon: AlertCircle,
+      color: 'text-gray-500',
+      bg: 'bg-gray-500/10',
+      border: 'border-gray-500/30',
+      label: 'Team Idle'
     }
   };
 
-  const fetchSessionStatus = async (sessionId: number) => {
-    try {
-      const response = await fetch(`/api/sessions/${sessionId}/status`);
-      const data = await response.json();
-
-      if (data.success) {
-        setAgents(data.agents);
-
-        // Check if all agents are complete
-        const allComplete = data.agents.every((a: AgentStatus) => a.status === 'complete');
-        if (allComplete && onComplete) {
-          onComplete();
-        }
-      }
-      setLoading(false);
-    } catch (error) {
-      console.error('Failed to fetch session status:', error);
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'working':
-        return 'bg-primary text-primary-foreground';
-      case 'thinking':
-        return 'bg-yellow-500 text-yellow-900';
-      case 'complete':
-        return 'bg-green-500 text-green-900';
-      default:
-        return 'bg-muted text-muted-foreground';
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'working':
-        return '⚙️';
-      case 'thinking':
-        return '💭';
-      case 'complete':
-        return '✓';
-      default:
-        return '○';
-    }
-  };
-
-  if (loading) {
-    return (
-      <Card>
-        <CardContent className="p-6">
-          <div className="text-center text-muted-foreground">
-            Loading team status...
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+  const config = statusConfig[teamStatus];
+  const IconComponent = config.icon;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm font-mono flex items-center gap-2">
-          <span className="text-primary">👥</span>
-          Team Status
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {agents.map((agent) => (
-          <div
-            key={agent.id}
-            className="flex items-start gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
-          >
-            <Avatar className="h-10 w-10">
-              <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
-                {agent.name.substring(0, 2).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="font-mono text-sm font-semibold">
-                  {agent.name}
-                </span>
-                <Badge
-                  variant="outline"
-                  className={`text-xs ${getStatusColor(agent.status)}`}
-                >
-                  {getStatusIcon(agent.status)} {agent.status}
-                </Badge>
-              </div>
-
-              <div className="text-xs text-muted-foreground truncate">
-                {agent.role}
-              </div>
-
-              {agent.currentTask && (
-                <div className="text-xs text-muted-foreground mt-1 italic">
-                  {agent.currentTask}
-                </div>
-              )}
-
-              {agent.progress !== undefined && agent.status === 'working' && (
-                <div className="mt-2">
-                  <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary transition-all duration-500"
-                      style={{ width: `${agent.progress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className={`p-4 rounded-xl border ${config.bg} ${config.border} ${className}`}
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className={`p-2 rounded-lg ${config.bg}`}>
+            <Users className={`w-5 h-5 ${config.color}`} />
           </div>
-        ))}
-      </CardContent>
-    </Card>
+          <div>
+            <h3 className="font-mono font-bold text-primary text-sm">Team Status</h3>
+            <p className="text-xs text-muted">3-Agent AI Team</p>
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <motion.div
+            animate={teamStatus === 'thinking' ? { scale: [1, 1.1, 1] } : {}}
+            transition={{ duration: 1, repeat: Infinity }}
+          >
+            <IconComponent className={`w-4 h-4 ${config.color}`} />
+          </motion.div>
+          <span className={`text-xs font-mono font-medium ${config.color}`}>
+            {config.label}
+          </span>
+        </div>
+      </div>
+
+      {/* Agent Grid */}
+      <div className="grid grid-cols-3 gap-3">
+        {agents.map((agent, index) => {
+          const agentStatusConfig = {
+            active: 'bg-green-400/20 border-green-400/40',
+            thinking: 'bg-amber-400/20 border-amber-400/40 animate-pulse',
+            idle: 'bg-gray-500/20 border-gray-500/40'
+          };
+
+          return (
+            <motion.div
+              key={agent.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 }}
+              className={`p-3 rounded-lg border transition-all ${agentStatusConfig[agent.status]}`}
+            >
+              <div className="text-center">
+                <div className="text-lg mb-1">{agent.icon}</div>
+                <div className="text-xs font-mono font-semibold text-primary mb-1">
+                  {agent.name}
+                </div>
+                <div className="text-xs text-muted capitalize">
+                  {agent.status}
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      {/* Team Stats */}
+      <div className="mt-4 pt-3 border-t border-primary/20">
+        <div className="flex justify-between text-xs">
+          <span className="text-muted">Active: {activeAgents}/3</span>
+          <span className="text-muted">Working: {thinkingAgents}</span>
+          <span className={`font-mono font-medium ${config.color}`}>
+            {Math.round((activeAgents / agents.length) * 100)}% Ready
+          </span>
+        </div>
+      </div>
+    </motion.div>
   );
 }

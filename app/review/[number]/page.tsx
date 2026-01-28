@@ -69,38 +69,41 @@ export default function PRReview({ params }: { params: Promise<{ number: string 
 
     setSubmitting(true);
     try {
-      if (action === 'merge') {
-        const response = await fetch(`/api/github/pr/${prNumber}/merge`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ merge_method: 'squash' }),
-        });
-        const result = await response.json();
-        if (result.success) {
+      // Use the review endpoint for all actions (including merge)
+      const response = await fetch(`/api/github/pr/${prNumber}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, feedback }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        if (action === 'merge') {
           alert('PR merged successfully! 🎉');
           window.location.href = '/dashboard';
-        } else {
-          alert(`Merge failed: ${result.error}`);
-        }
-      } else {
-        const response = await fetch(`/api/github/pr/${prNumber}/review`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action, feedback }),
-        });
-        const result = await response.json();
-        if (result.success) {
-          if (action === 'approve') {
-            alert('PR approved! ✅');
-            // Offer to merge
-            if (confirm('Would you like to merge this PR now?')) {
-              handleAction('merge');
-              return;
-            }
-          } else {
-            alert('Feedback sent to agents! They will learn from this. 🧠');
+        } else if (action === 'approve') {
+          alert('PR approved! ✅');
+          // Offer to merge
+          if (confirm('Would you like to merge this PR now?')) {
+            handleAction('merge');
+            return;
           }
           window.location.href = '/dashboard';
+        } else {
+          alert('Feedback sent to agents! They will learn from this. 🧠');
+          window.location.href = '/dashboard';
+        }
+      } else {
+        // Handle the "can't approve your own PR" error
+        if (result.canMergeDirectly) {
+          const shouldMerge = confirm(
+            `${result.error}\n\nWould you like to merge this PR directly instead?`
+          );
+          if (shouldMerge) {
+            handleAction('merge');
+            return;
+          }
         } else {
           alert(`Action failed: ${result.error}`);
         }
@@ -194,19 +197,26 @@ export default function PRReview({ params }: { params: Promise<{ number: string 
       {!data.pr.merged && data.pr.state === 'open' && (
         <div className="border-b border-[#00FF41]/20 bg-[#0A0A0A]">
           <div className="max-w-7xl mx-auto px-6 py-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                onClick={() => handleAction('merge')}
+                disabled={submitting}
+                className="px-6 py-2 bg-[#00FF41]/10 border border-[#00FF41] rounded text-[#00FF41] hover:bg-[#00FF41]/20 font-mono font-bold disabled:opacity-50 transition-colors"
+              >
+                ⚡ Merge Directly
+              </button>
               <button
                 onClick={() => handleAction('approve')}
                 disabled={submitting}
                 className="px-6 py-2 bg-green-500/10 border border-green-500/30 rounded text-green-400 hover:bg-green-500/20 font-mono font-bold disabled:opacity-50"
               >
-                ✓ Approve & Merge
+                ✓ Approve (if not your PR)
               </button>
               <button
                 onClick={() => setShowFeedback(!showFeedback)}
                 className="px-6 py-2 bg-yellow-500/10 border border-yellow-500/30 rounded text-yellow-400 hover:bg-yellow-500/20 font-mono font-bold"
               >
-                Request Changes
+                💬 Request Changes
               </button>
               <button
                 onClick={() => {
@@ -216,8 +226,13 @@ export default function PRReview({ params }: { params: Promise<{ number: string 
                 }}
                 className="px-6 py-2 bg-red-500/10 border border-red-500/30 rounded text-red-400 hover:bg-red-500/20 font-mono font-bold"
               >
-                ✕ Stop & Close
+                ✕ Close
               </button>
+            </div>
+
+            {/* Helper text */}
+            <div className="mt-3 text-xs text-[#808080] font-mono">
+              💡 Since this PR was created by your agents using your GitHub account, use <span className="text-[#00FF41]">Merge Directly</span> to merge it. (GitHub doesn&apos;t allow approving your own PRs)
             </div>
 
             {showFeedback && (

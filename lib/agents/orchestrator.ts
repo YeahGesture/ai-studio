@@ -3,6 +3,7 @@ import { sql } from '@vercel/postgres';
 import { AGENT_PROMPTS } from './prompts';
 import { buildMemoryContext, extractLearningsFromConversation } from './memory';
 import { buildPRFeedbackContext } from './feedback-context';
+import { readFile, writeFile, listFiles } from '../tools/file-operations';
 
 const apiKey = process.env.ANTHROPIC_API_KEY;
 
@@ -183,4 +184,162 @@ export async function createProject(title: string, description: string) {
     RETURNING id
   `;
   return result.rows[0].id;
+}
+
+/**
+ * Tools for agents to actually modify files
+ */
+const AGENT_TOOLS: Anthropic.Tool[] = [
+  {
+    name: 'read_file',
+    description: 'Read the contents of a file. Use this to understand existing code before making changes.',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        path: {
+          type: 'string',
+          description: 'File path relative to project root (e.g., "app/page.tsx")',
+        },
+      },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'write_file',
+    description: 'Create or overwrite a file. Use this to implement your changes.',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        path: {
+          type: 'string',
+          description: 'File path relative to project root',
+        },
+        content: {
+          type: 'string',
+          description: 'Complete file content to write',
+        },
+      },
+      required: ['path', 'content'],
+    },
+  },
+  {
+    name: 'list_files',
+    description: 'List files in a directory. Use this to explore the codebase.',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        path: {
+          type: 'string',
+          description: 'Directory path relative to project root',
+        },
+      },
+      required: ['path'],
+    },
+  },
+];
+
+/**
+ * Execute a tool call
+ */
+async function executeTool(toolName: string, toolInput: Record<string, string>): Promise<string> {
+  switch (toolName) {
+    case 'read_file': {
+      const result = await readFile(toolInput.path);
+      return result.success ? result.content || '' : `Error: ${result.error}`;
+    }
+    case 'write_file': {
+      const result = await writeFile(toolInput.path, toolInput.content);
+      return result.success ? `✅ Wrote ${toolInput.path}` : `Error: ${result.error}`;
+    }
+    case 'list_files': {
+      const result = await listFiles(toolInput.path);
+      return result.success ? result.files?.join('\n') || '' : `Error: ${result.error}`;
+    }
+    default:
+      return 'Unknown tool';
+  }
+}
+
+/**
+ * Call an agent WITH TOOLS - they can actually read/write files
+ */
+export async function callAgentWithTools(
+  agent: Agent,
+  prompt: string,
+  projectId?: number
+): Promise<{ response: string; filesModified: string[] }> {
+  const agentPrompt = getAgentPrompt(agent.name);
+  const memoryContext = await buildMemoryContext(agent.id, agent.name);
+
+  const systemPrompt = `You are ${agent.name}, the ${agent.role}.
+Your expertise: ${agent.expertise}
+Your background: ${agent.backstory}
+
+${agentPrompt}
+
+You have access to tools to READ and WRITE files. USE THEM.
+- When asked to build something, actually create the files
+- When asked to fix something, read the file first, then write the fix
+- Don't just describe what you would do - DO IT
+
+${memoryContext}`;
+
+  const messages: Anthropic.MessageParam[] = [{ role: 'user', content: prompt }];
+  const filesModified: string[] = [];
+  let finalResponse = '';
+  let iterations = 0;
+  const maxIterations = 10;
+
+  while (iterations < maxIterations) {
+    iterations++;
+
+    const response = await anthropic.messages.create({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 4000,
+      system: systemPrompt,
+      tools: AGENT_TOOLS,
+      messages,
+    });
+
+    // Check if we're done
+    if (response.stop_reason === 'end_turn') {
+      const textBlock = response.content.find(c => c.type === 'text');
+      finalResponse = textBlock && textBlock.type === 'text' ? textBlock.text : '';
+      break;
+    }
+
+    // Handle tool use
+    if (response.stop_reason === 'tool_use') {
+      // Add assistant's response to messages
+      messages.push({ role: 'assistant', content: response.content });
+
+      // Execute each tool and collect results
+      const toolResults: Anthropic.ToolResultBlockParam[] = [];
+
+      for (const block of response.content) {
+        if (block.type === 'tool_use') {
+          console.log(`🔧 ${agent.name} using: ${block.name}`);
+          const result = await executeTool(block.name, block.input as Record<string, string>);
+
+          if (block.name === 'write_file') {
+            filesModified.push((block.input as Record<string, string>).path);
+          }
+
+          toolResults.push({
+            type: 'tool_result',
+            tool_use_id: block.id,
+            content: result,
+          });
+        }
+      }
+
+      // Add tool results
+      messages.push({ role: 'user', content: toolResults });
+    } else {
+      // Unexpected stop reason
+      break;
+    }
+  }
+
+  return { response: finalResponse, filesModified };
 }

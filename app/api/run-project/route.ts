@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAgents, callAgent, createProject, saveConversation } from '../../../lib/agents/orchestrator';
+import { getAgents, callAgent, callAgentWithTools, createProject, saveConversation } from '../../../lib/agents/orchestrator';
 
 export async function POST(request: Request) {
   try {
@@ -20,53 +20,86 @@ export async function POST(request: Request) {
     // Save user message to conversation history
     await saveConversation(projectId, null as any, null, projectBrief);
 
-    console.log(`\n🧠 Running agents with FULL MEMORY for project ${projectId}...`);
+    console.log(`\n🧠 Running COLLABORATIVE agents for project ${projectId}...`);
 
-    // CEO responds with FULL memory and conversation history
-    console.log('💭 CEO thinking with memory...');
+    // CEO responds first - sets direction
+    console.log('💭 CEO thinking...');
     const ceoResponse = await callAgent(
       ceo,
       projectBrief,
-      [], // conversation history loaded from projectId
-      true, // useMemory
-      projectId // Pass projectId to load conversation history
+      [],
+      true,
+      projectId
     );
     await saveConversation(projectId, ceo.id, null, ceoResponse);
-    console.log('✓ CEO responded with context');
+    console.log('✓ CEO responded');
 
-    // Designer responds with FULL memory and conversation history
-    console.log('🎨 Designer thinking with memory...');
-    const designerPrompt = `The user just said: "${projectBrief}"\n\nShare your design thoughts and approach. Reference any relevant previous discussions naturally.`;
+    // Designer responds - SEES CEO's response
+    console.log('🎨 Designer thinking (sees CEO response)...');
+    const designerPrompt = `User request: "${projectBrief}"
+
+**CEO just said:**
+${ceoResponse}
+
+---
+
+Now respond as the Lead Designer. Build on the CEO's direction. Be specific about UI/UX decisions. If you disagree with something, say so.`;
+
     const designerResponse = await callAgent(
       designer,
       designerPrompt,
       [],
       true,
-      projectId // Designer now has full conversation context including CEO's response
+      projectId
     );
     await saveConversation(projectId, designer.id, null, designerResponse);
-    console.log('✓ Designer responded with context');
+    console.log('✓ Designer responded');
 
-    // Engineer responds with FULL memory and conversation history
-    console.log('💻 Engineer thinking with memory...');
-    const engineerPrompt = `The user just said: "${projectBrief}"\n\nShare how you'd approach the technical implementation. Reference any relevant previous discussions naturally.`;
-    const engineerResponse = await callAgent(
+    // Engineer responds WITH TOOLS - can actually write code
+    console.log('💻 Engineer coding (has file access)...');
+    const engineerPrompt = `User request: "${projectBrief}"
+
+**CEO said:**
+${ceoResponse}
+
+**Lead Designer said:**
+${designerResponse}
+
+---
+
+You are the Frontend Engineer. You have access to tools to READ and WRITE files.
+
+If the user is asking for a feature or fix:
+1. Use list_files to explore the codebase structure
+2. Use read_file to understand existing code
+3. Use write_file to implement the changes
+
+Don't just talk about what you would do - actually do it. Create or modify the files needed.
+
+After making changes, summarize what you did.`;
+
+    const engineerResult = await callAgentWithTools(
       engineer,
       engineerPrompt,
-      [],
-      true,
-      projectId // Engineer has full context including CEO and Designer
+      projectId
     );
-    await saveConversation(projectId, engineer.id, null, engineerResponse);
-    console.log('✓ Engineer responded with context\n');
+    await saveConversation(projectId, engineer.id, null, engineerResult.response);
+
+    // Log files modified
+    if (engineerResult.filesModified.length > 0) {
+      console.log(`✓ Engineer modified ${engineerResult.filesModified.length} files: ${engineerResult.filesModified.join(', ')}`);
+    } else {
+      console.log('✓ Engineer responded (no files modified)');
+    }
 
     return NextResponse.json({
       success: true,
       projectId,
+      filesModified: engineerResult.filesModified,
       responses: {
         ceo: ceoResponse,
         designer: designerResponse,
-        engineer: engineerResponse,
+        engineer: engineerResult.response,
       }
     });
 

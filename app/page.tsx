@@ -176,10 +176,16 @@ export default function Home() {
             });
           }
           if (responses.engineer) {
+            // Show files modified if any
+            const filesModified = data.filesModified || [];
+            let engineerContent = responses.engineer;
+            if (filesModified.length > 0) {
+              engineerContent = `📁 **Files Modified:**\n${filesModified.map((f: string) => `- \`${f}\``).join('\n')}\n\n---\n\n${responses.engineer}`;
+            }
             newMessages.push({
               id: baseTimestamp + 3,
               sender: 'engineer',
-              content: responses.engineer,
+              content: engineerContent,
               timestamp: new Date()
             });
           }

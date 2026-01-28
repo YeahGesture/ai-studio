@@ -11,83 +11,155 @@ interface MessageContentProps {
 
 export function MessageContent({ content, isUser = false }: MessageContentProps) {
   if (isUser) {
-    // User messages don't need markdown processing
-    return <div className="text-sm leading-relaxed text-[#0A0A0A]">{content}</div>;
+    return <div className="text-sm leading-relaxed whitespace-pre-wrap">{content}</div>;
   }
 
   return (
-    <div className="prose prose-invert prose-sm max-w-none">
+    <div className="prose prose-sm max-w-none prose-invert">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeHighlight]}
         components={{
-          // Customize heading styles
+          // Headers - consistent with dark theme
           h1: ({ children }) => (
-            <h1 className="text-xl font-bold text-[#E0E0E0] mb-3 mt-4">{children}</h1>
+            <h1 className="text-lg font-bold text-white mb-3 mt-4 border-b border-gray-600 pb-1">
+              {children}
+            </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-lg font-bold text-[#E0E0E0] mb-2 mt-3">{children}</h2>
+            <h2 className="text-base font-bold text-white mb-2 mt-3">
+              {children}
+            </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-base font-bold text-[#E0E0E0] mb-2 mt-2">{children}</h3>
+            <h3 className="text-sm font-bold text-white mb-2 mt-2">
+              {children}
+            </h3>
           ),
-          // Customize paragraph
+          
+          // Paragraphs - proper dark theme colors
           p: ({ children }) => (
-            <p className="text-[#E0E0E0] mb-3 leading-relaxed">{children}</p>
+            <p className="text-gray-200 mb-3 leading-relaxed text-sm">
+              {children}
+            </p>
           ),
-          // Customize lists
+          
+          // Lists - dark theme styling
           ul: ({ children }) => (
-            <ul className="list-disc list-inside mb-3 space-y-1 text-[#E0E0E0]">{children}</ul>
+            <ul className="list-disc list-inside mb-3 space-y-1 text-gray-200 ml-2">
+              {children}
+            </ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal list-inside mb-3 space-y-1 text-[#E0E0E0]">{children}</ol>
+            <ol className="list-decimal list-inside mb-3 space-y-1 text-gray-200 ml-2">
+              {children}
+            </ol>
           ),
           li: ({ children }) => (
-            <li className="text-[#E0E0E0] ml-2">{children}</li>
+            <li className="text-gray-200 text-sm">
+              {children}
+            </li>
           ),
-          // Customize code blocks
+          
+          // Code - terminal-style dark theme
           code: ({ className, children }) => {
             const isInline = !className;
-
+            
             if (isInline) {
               return (
-                <code className="bg-[#0A0A0A] text-[#00FF41] px-1.5 py-0.5 rounded text-xs font-mono">
+                <code className="bg-gray-800 text-green-400 px-2 py-0.5 rounded text-xs font-mono border border-gray-700">
                   {children}
                 </code>
               );
             }
-
+            
             return (
-              <code className={`${className} block bg-[#0A0A0A] text-[#E0E0E0] p-4 rounded-lg overflow-x-auto text-xs font-mono leading-relaxed border border-[#2A2A2A]`}>
+              <code className={`${className} block bg-black text-gray-200 p-4 rounded border border-gray-600 overflow-x-auto text-xs font-mono leading-relaxed`}>
                 {children}
               </code>
             );
           },
-          // Customize pre (wraps code blocks)
+          
           pre: ({ children }) => (
-            <pre className="mb-4 overflow-hidden rounded-lg">{children}</pre>
+            <pre className="mb-4 overflow-hidden rounded border border-gray-600">
+              {children}
+            </pre>
           ),
-          // Customize blockquotes
+          
+          // Blockquotes - terminal accent
           blockquote: ({ children }) => (
-            <blockquote className="border-l-4 border-[#00FF41] pl-4 py-2 mb-3 italic text-[#B0B0B0]">
+            <blockquote className="border-l-4 border-green-500 pl-4 py-2 mb-3 text-gray-300 bg-gray-800/30 rounded-r">
               {children}
             </blockquote>
           ),
-          // Customize strong/bold
+          
+          // Emphasis
           strong: ({ children }) => (
-            <strong className="font-bold text-[#00FF41]">{children}</strong>
+            <strong className="font-bold text-white">
+              {children}
+            </strong>
           ),
-          // Customize links
+          em: ({ children }) => (
+            <em className="italic text-gray-300">
+              {children}
+            </em>
+          ),
+          
+          // Links - terminal green
           a: ({ href, children }) => (
             <a
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#00D4FF] hover:text-[#00D4FF]/80 underline"
+              className="text-green-400 hover:text-green-300 underline underline-offset-2"
             >
               {children}
             </a>
           ),
+          
+          // Tables - dark theme
+          table: ({ children }) => (
+            <div className="overflow-x-auto mb-4">
+              <table className="border-collapse border border-gray-600 min-w-full">
+                {children}
+              </table>
+            </div>
+          ),
+          thead: ({ children }) => (
+            <thead className="bg-gray-800">
+              {children}
+            </thead>
+          ),
+          th: ({ children }) => (
+            <th className="border border-gray-600 px-3 py-2 text-left text-sm font-semibold text-white">
+              {children}
+            </th>
+          ),
+          td: ({ children }) => (
+            <td className="border border-gray-600 px-3 py-2 text-sm text-gray-200">
+              {children}
+            </td>
+          ),
+          
+          // Horizontal rule
+          hr: () => (
+            <hr className="border-gray-600 my-4" />
+          ),
+          
+          // Task lists
+          input: ({ type, checked }) => {
+            if (type === 'checkbox') {
+              return (
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  readOnly
+                  className="mr-2 accent-green-400"
+                />
+              );
+            }
+            return <input type={type} checked={checked} readOnly />;
+          },
         }}
       >
         {content}
