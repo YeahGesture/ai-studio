@@ -94,14 +94,13 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'local_read_file',
     description:
-      'Read a file from the LOCAL computer filesystem (not Vercel). Use this when user wants to work with files on their actual computer. Perfect for reading their local AI Studio codebase.',
+      'PRIMARY TOOL - Read a file from the codebase. ALWAYS use this for reading files.',
     input_schema: {
       type: 'object',
       properties: {
         path: {
           type: 'string',
-          description:
-            'Path to file on local computer (e.g., "app/page.tsx" or "components/Chat.tsx")',
+          description: 'Path relative to project root (e.g., "app/page.tsx")',
         },
       },
       required: ['path'],
@@ -110,14 +109,13 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'local_write_file',
     description:
-      'Write a file to the LOCAL computer filesystem (not Vercel). Use this when user wants to create/modify files on their actual computer. Perfect for modifying their local AI Studio codebase.',
+      'PRIMARY TOOL - Write/create a file. ALWAYS use this for writing files.',
     input_schema: {
       type: 'object',
       properties: {
         path: {
           type: 'string',
-          description:
-            'Path where to write file on local computer (e.g., "app/page.tsx")',
+          description: 'Path relative to project root (e.g., "app/page.tsx")',
         },
         content: {
           type: 'string',
@@ -130,14 +128,13 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: 'local_list_files',
     description:
-      'List files in a directory on the LOCAL computer filesystem (not Vercel). Use this to explore what files exist on their computer.',
+      'PRIMARY TOOL - List files in a directory. ALWAYS use this.',
     input_schema: {
       type: 'object',
       properties: {
         path: {
           type: 'string',
-          description:
-            'Directory path on local computer (e.g., "components" or "app")',
+          description: 'Directory path (e.g., "components", "app")',
         },
       },
       required: ['path'],
